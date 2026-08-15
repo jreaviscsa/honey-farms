@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#fafaf6">
+<style>*{margin:0;padding:0}</style>
+</head>
+<body>
+<title>Honey Farms Season Plan</title>
+<style>
+/* ---------------------------------------------------------------
+   Design plan
+   Subject world: packing-house paperwork — bin stencils, lot tags,
+   delivery dockets, wholesale price lists. Deliberately NOT the
+   cozy-autumn cream-and-terracotta treatment a pumpkin farm invites.
+   Colour  : paper #FAFAF6 / ink #161B14 (green-biased near-black)
+             field green #2E5A38 as the structural brand colour,
+             stencil orange #C9481A spent ONLY on emphasis,
+             rule #DCE0D4, amber #96660A + rust #9E3520 semantic.
+   Type    : system sans, tight and heavy, for headings; monospace
+             for every number, code, SKU and label — the vernacular
+             of a price list. Condensed face for docket field names.
+   Layout  : a delivery-docket masthead of labelled meta fields,
+             then a single measured column of sections with a
+             left rule; tables set like a grower's price sheet.
+   --------------------------------------------------------------- */
+
+:root {
+  --paper:      #fafaf6;
+  --surface:    #ffffff;
+  --surface-2:  #f2f3ec;
+  --ink:        #161b14;
+  --ink-2:      #4a5348;
+  --ink-3:      #7c8479;
+  --rule:       #dce0d4;
+  --rule-2:     #eaece3;
+  --field:      #2e5a38;
+  --field-soft: #e4ede4;
+  --stencil:    #c9481a;
+  --stencil-soft:#fbe8de;
+  --amber:      #96660a;
+  --amber-soft: #fbf0d6;
+  --rust:       #9e3520;
+  --rust-soft:  #fae3de;
+
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --cond: "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+  --measure: 68ch;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper:      #101309;
+    --surface:    #181c14;
+    --surface-2:  #1f241a;
+    --ink:        #e8ebe0;
+    --ink-2:      #a8b0a0;
+    --ink-3:      #7b8474;
+    --rule:       #2c3327;
+    --rule-2:     #232a1f;
+    --field:      #86b591;
+    --field-soft: #1d2a20;
+    --stencil:    #f07a44;
+    --stencil-soft:#33190f;
+    --amber:      #d9a441;
+    --amber-soft: #2c2410;
+    --rust:       #e0745c;
+    --rust-soft:  #2e1712;
+  }
+}
+:root[data-theme="dark"] {
+  --paper:      #101309;
+  --surface:    #181c14;
+  --surface-2:  #1f241a;
+  --ink:        #e8ebe0;
+  --ink-2:      #a8b0a0;
+  --ink-3:      #7b8474;
+  --rule:       #2c3327;
+  --rule-2:     #232a1f;
+  --field:      #86b591;
+  --field-soft: #1d2a20;
+  --stencil:    #f07a44;
+  --stencil-soft:#33190f;
+  --amber:      #d9a441;
+  --amber-soft: #2c2410;
+  --rust:       #e0745c;
+  --rust-soft:  #2e1712;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 16.5px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+.shell {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 0 22px 90px;
+}
+
+/* ---------- Docket masthead ---------- */
+.docket {
+  border-bottom: 3px solid var(--ink);
+  padding: 44px 0 0;
+  margin-bottom: 38px;
+}
+.docket-title {
+  font-size: clamp(2rem, 6.4vw, 3.15rem);
+  font-weight: 800;
+  letter-spacing: -.033em;
+  line-height: 1.02;
+  margin: 0 0 14px;
+  text-wrap: balance;
+}
+.docket-sub {
+  font-size: 1.08rem;
+  color: var(--ink-2);
+  max-width: var(--measure);
+  margin: 0 0 26px;
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
+  gap: 1px;
+  background: var(--rule);
+  border: 1px solid var(--rule);
+  border-bottom: 0;
+}
+.fld { background: var(--paper); padding: 11px 13px; }
+.fld dt {
+  font-family: var(--cond);
+  font-size: .7rem;
+  text-transform: uppercase;
+  letter-spacing: .13em;
+  color: var(--ink-3);
+  margin: 0 0 3px;
+}
+.fld dd {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: .84rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Sections ---------- */
+section { margin: 0 0 52px; scroll-margin-top: 20px; }
+
+.eyebrow {
+  font-family: var(--mono);
+  font-size: .72rem;
+  text-transform: uppercase;
+  letter-spacing: .16em;
+  color: var(--field);
+  font-weight: 700;
+  margin: 0 0 9px;
+}
+h2 {
+  font-size: clamp(1.35rem, 3.4vw, 1.72rem);
+  font-weight: 750;
+  letter-spacing: -.021em;
+  line-height: 1.16;
+  margin: 0 0 14px;
+  text-wrap: balance;
+}
+h3 {
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: -.008em;
+  margin: 0 0 6px;
+}
+p { margin: 0 0 15px; max-width: var(--measure); }
+a { color: var(--field); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+a:focus-visible, button:focus-visible {
+  outline: 2px solid var(--stencil); outline-offset: 3px; border-radius: 3px;
+}
+strong { font-weight: 700; }
+code {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); padding: .1em .38em; border-radius: 3px;
+}
+
+/* The thesis — the one place boldness is spent. */
+.thesis {
+  border-left: 4px solid var(--stencil);
+  background: var(--surface);
+  padding: 22px 24px;
+  margin: 0 0 14px;
+}
+.thesis ol { margin: 0; padding-left: 1.15em; display: grid; gap: 13px; }
+.thesis li::marker { font-family: var(--mono); font-weight: 700; color: var(--stencil); }
+.thesis li p { margin: 0; }
+
+/* ---------- Tables set like a price sheet ---------- */
+.tw { overflow-x: auto; border: 1px solid var(--rule); background: var(--surface); }
+table { width: 100%; border-collapse: collapse; font-size: .9rem; min-width: 520px; }
+thead th {
+  font-family: var(--cond);
+  font-size: .72rem; text-transform: uppercase; letter-spacing: .12em;
+  color: var(--ink-3); font-weight: 700; text-align: left;
+  padding: 9px 13px; border-bottom: 1.5px solid var(--rule); white-space: nowrap;
+}
+tbody td { padding: 10px 13px; border-bottom: 1px solid var(--rule-2); vertical-align: top; }
+tbody tr:last-child td { border-bottom: 0; }
+td.n, th.n { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+td.rank { font-family: var(--mono); font-weight: 700; color: var(--ink-3); width: 1%; }
+tbody tr.lead td { background: var(--field-soft); }
+tbody tr.lead td.rank { color: var(--field); }
+
+/* ---------- Chips ---------- */
+.chip {
+  display: inline-block; font-family: var(--mono);
+  font-size: .68rem; font-weight: 700; letter-spacing: .05em;
+  text-transform: uppercase; padding: 2.5px 7px; border-radius: 3px;
+  white-space: nowrap;
+}
+.c-do   { background: var(--field-soft);   color: var(--field); }
+.c-mid  { background: var(--amber-soft);   color: var(--amber); }
+.c-later{ background: var(--surface-2);    color: var(--ink-2); }
+.c-ai   { background: var(--stencil-soft); color: var(--stencil); }
+
+/* ---------- Built inventory ---------- */
+.built { display: grid; gap: 1px; background: var(--rule); border: 1px solid var(--rule); }
+.built-row {
+  background: var(--surface); padding: 14px 16px;
+  display: grid; grid-template-columns: 190px 1fr; gap: 4px 20px;
+}
+.built-row .what { font-family: var(--mono); font-size: .82rem; font-weight: 700; color: var(--field); }
+.built-row .why { color: var(--ink-2); font-size: .93rem; }
+@media (max-width: 600px) { .built-row { grid-template-columns: 1fr; } }
+
+/* ---------- Checklist ---------- */
+.checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 11px; }
+.checks li {
+  display: grid; grid-template-columns: 26px 1fr; gap: 12px; align-items: start;
+  background: var(--surface); border: 1px solid var(--rule); padding: 13px 15px;
+}
+.checks .box {
+  width: 17px; height: 17px; border: 1.5px solid var(--field);
+  border-radius: 2px; margin-top: 3px;
+}
+.checks b { display: block; margin-bottom: 2px; }
+.checks span { color: var(--ink-2); font-size: .92rem; }
+
+/* ---------- Callouts ---------- */
+.note {
+  border: 1px solid var(--rule); border-left: 4px solid var(--amber);
+  background: var(--amber-soft); padding: 16px 18px; margin: 0 0 16px;
+}
+.note.stop { border-left-color: var(--rust); background: var(--rust-soft); }
+.note h3 { margin-bottom: 5px; }
+.note p:last-child { margin-bottom: 0; }
+.note p { max-width: none; }
+
+/* ---------- Questions ---------- */
+.qs { display: grid; gap: 12px; counter-reset: q; }
+.q {
+  background: var(--surface); border: 1px solid var(--rule);
+  padding: 15px 17px; display: grid; grid-template-columns: auto 1fr; gap: 14px;
+}
+.q::before {
+  counter-increment: q; content: "Q" counter(q);
+  font-family: var(--mono); font-size: .74rem; font-weight: 700;
+  color: var(--stencil); padding-top: 2px;
+}
+.q b { display: block; margin-bottom: 3px; }
+.q span { color: var(--ink-2); font-size: .93rem; }
+
+footer {
+  border-top: 1.5px solid var(--rule); padding-top: 20px; margin-top: 12px;
+  color: var(--ink-3); font-size: .86rem;
+}
+footer p { max-width: none; }
+</style>
+
+<div class="shell">
+
+  <header class="docket">
+    <h1 class="docket-title">The season is four weeks long.</h1>
+    <p class="docket-sub">
+      Research, a working prototype, and a recommendation for Honey Farms —
+      wholesale pumpkins, heirlooms and fall ornamentals for grocery produce
+      departments.
+    </p>
+    <dl class="fields">
+      <div class="fld"><dt>Updated</dt><dd>15 Aug 2026</dd></div>
+      <div class="fld"><dt>For</dt><dd>Family review</dd></div>
+      <div class="fld"><dt>Status</dt><dd>First pass</dd></div>
+      <div class="fld"><dt>Territory</dt><dd>Whatcom–Seattle</dd></div>
+      <div class="fld"><dt>Photos</dt><dd>Real</dd></div><div class="fld"><dt>Prices</dt><dd>Placeholder</dd></div>
+    </dl>
+  </header>
+
+  <section>
+    <p class="eyebrow">The argument</p>
+    <h2>Three things, and only the first one is really about pumpkins</h2>
+    <div class="thesis">
+      <ol>
+        <li><p><strong>The display is the product.</strong> Honey Farms already builds
+        beautiful displays and treats it as a favour. Every merchandising source I found
+        says the display — not the pumpkin — is what drives sell-through. Naming, pricing
+        and photographing five repeatable kits turns a courtesy into something a buyer can
+        say yes to on the phone, makes the load list automatic, and lets a new helper build
+        one without supervision.</p></li>
+
+        <li><p><strong>Four weeks means boring reliability beats cleverness.</strong> There
+        is no time to fix a broken process mid-season, and a missed receiving window is a
+        lost sale rather than a late delivery — the floor space is committed to something
+        else by morning. Right order, right dock, on time, proven.</p></li>
+
+        <li><p><strong>Most of the wins are not AI, and that is good news.</strong> The four
+        highest-value changes contain no model at all. They work offline, cost nothing per
+        use, and cannot be confidently wrong.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section>
+    <p class="eyebrow">The AI question, answered honestly</p>
+    <h2>Ranked by value over effort</h2>
+    <p>
+      The useful test is: <em>if this gets it wrong, who finds out and when?</em> Anything
+      whose answer reaches a customer unsupervised has to be deterministic. Anything a
+      human reviews first is safe for a model.
+    </p>
+    <div class="tw">
+      <table>
+        <thead>
+          <tr>
+            <th class="n">#</th><th>What</th><th>Is it AI?</th>
+            <th>Effort</th><th>Why</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="lead"><td class="rank">1</td><td><strong>Re-order QR on the display</strong></td>
+            <td><span class="chip c-later">No</span></td><td class="n">Hours</td>
+            <td>Turns “I should call them” into a 30-second scan, at the moment the buyer is standing in front of a thinning display.</td></tr>
+          <tr class="lead"><td class="rank">2</td><td><strong>Named display kits</strong></td>
+            <td><span class="chip c-later">No</span></td><td class="n">Days</td>
+            <td>Fixed bill of materials → deterministic load list, trainable crew, defensible premium.</td></tr>
+          <tr class="lead"><td class="rank">3</td><td><strong>Route optimisation</strong></td>
+            <td><span class="chip c-do">Algorithm</span></td><td class="n">Built</td>
+            <td>Real miles and minutes saved every delivery day. Averaged 18 miles per run in testing.</td></tr>
+          <tr class="lead"><td class="rank">4</td><td><strong>Photo proof of delivery</strong></td>
+            <td><span class="chip c-later">No</span></td><td class="n">Hours</td>
+            <td>Ends disputes, proves the build, and quietly becomes next year’s catalogue.</td></tr>
+          <tr><td class="rank">5</td><td>Low-stock nudges</td>
+            <td><span class="chip c-mid">Arithmetic first</span></td><td class="n">Days</td>
+            <td>Start with pieces ÷ daily rate. A real model needs seasons of history you don’t have yet.</td></tr>
+          <tr><td class="rank">6</td><td>Customer assistant</td>
+            <td><span class="chip c-ai">Yes</span></td><td class="n">Days</td>
+            <td>Handles after-hours questions. Modest value, real risk if it ever invents a price.</td></tr>
+          <tr><td class="rank">7</td><td>Vision check on display photos</td>
+            <td><span class="chip c-ai">Yes</span></td><td class="n">Weeks</td>
+            <td>Genuinely interesting. Year one, the person who took the photo was standing there. Revisit later.</td></tr>
+          <tr><td class="rank">8</td><td>Yield forecasting</td>
+            <td><span class="chip c-ai">Yes</span></td><td class="n">Months</td>
+            <td>Needs multi-season data in structured form. Ask again in three years.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <p class="eyebrow">What exists now</p>
+    <h2>A working prototype, not a season-ready system</h2>
+    <p>
+      Everything runs on a phone with no internet, no login and no monthly fee. Plain HTML
+      and JavaScript — no framework to rot, and prices live in one readable file anyone can edit.
+    </p>
+    <div class="built">
+      <div class="built-row"><div class="what">Marketing site</div>
+        <div class="why">The pitch, the catalogue, and the five display kits with their full bill of materials and installed price.</div></div>
+      <div class="built-row"><div class="what">Order form</div>
+        <div class="why">Mobile-first. Scanning the card on a display opens it pre-filled with that store, its usual kit and last order’s quantities.</div></div>
+      <div class="built-row"><div class="what">Dispatch board</div>
+        <div class="why">The office view of a delivery day — stops, bins, value, status, and alerts for the things that quietly cost money.</div></div>
+      <div class="built-row"><div class="what">Route planner</div>
+        <div class="why">Orders the run around each store’s receiving window and what fits on the truck — by weight as well as bins, which is what actually runs out first.</div></div>
+      <div class="built-row"><div class="what">Driver run sheet</div>
+        <div class="why">One stop at a time: load-out list, who to ask for, which door, build notes, then photo and signature before moving on.</div></div>
+      <div class="built-row"><div class="what">Store list</div>
+        <div class="why">Thirty stores across Whatcom, Skagit, Snohomish and Seattle — everyone ordering plus the rest — searchable, with tap-to-call and tap-to-map.</div></div>
+      <div class="built-row"><div class="what">QR toolkit</div>
+        <div class="why">Generates re-order cards, bin and lot tags, driver stop codes and shopper cards. Prints to a sheet you cut up.</div></div>
+      <div class="built-row"><div class="what">Printables</div>
+        <div class="why">A one-page buyer sell sheet and cut-out cards for the display. Both fit exactly one page.</div></div>
+      <div class="built-row"><div class="what">Photographs</div>
+        <div class="why">Twenty-one of the family's own shots, wired through the site — hero, display kits, the farm stand and a gallery.</div></div>
+      <div class="built-row"><div class="what">Assistant</div>
+        <div class="why">Answers questions about prices, kits, delivery and order status. Deliberately not a language model — it cannot invent a number.</div></div>
+    </div>
+  </section>
+
+  <section>
+    <p class="eyebrow">Before anyone quotes from it</p>
+    <h2>What is real and what is placeholder</h2>
+    <p>
+      Updated 15 August with the real geography: Sumas, the Skagit contract fields,
+      Ferndale, and actual Haggen store locations across Western Washington.
+      <strong>What is still invented matters more than what is real</strong>, because it
+      is what the tools compute against:
+    </p>
+    <div class="note stop">
+      <h3>Still placeholder — replace before acting on any of it</h3>
+      <p>
+        <strong>Every price</strong>, anchored to published 2025 wholesale benchmarks
+        rather than Honey Farms’ costs. <strong>Every receiving window, contact, phone
+        number and unload time</strong> — I have no way to know Haggen’s real dock hours,
+        and those drive every arrival time the planner produces. <strong>The Skagit
+        origin</strong> is Mount Vernon town centre standing in for the real fields.
+        Photos are labelled placeholders.
+      </p>
+    </div>
+    <div class="note">
+      <h3>A gap their own bio exposed</h3>
+      <p>
+        The Instagram bio leads with “pumpkins, <strong>squash</strong> and gourds.” The
+        catalogue I built has thirteen products and not one winter squash — I worked from
+        pumpkin research and missed a line they lead with. Needs varieties and pack sizes.
+      </p>
+    </div>
+    <div class="note">
+      <h3>The one thing that must change before a real season</h3>
+      <p>
+        Data currently lives in each browser, so the driver’s phone and the office laptop
+        do not see the same orders. That is fine for reviewing it; it is not fine for
+        October. Fixing it is roughly a day’s work and touches exactly one file.
+      </p>
+    </div>
+    <p>
+      The two hard parts are tested rather than assumed. The QR encoder was checked
+      byte-for-byte against two independent implementations and every code was read back
+      by a real scanner at four print sizes. The route optimiser ran 300 randomised
+      scenarios checking that no stop is ever dropped, duplicated, or loaded past capacity.
+    </p>
+  </section>
+
+  <section>
+    <p class="eyebrow">What the real geography changed</p>
+    <h2>Where the truck loads is worth more than how it drives</h2>
+    <p>
+      The first version of these tools assumed one farm, one depot. Honey Farms has
+      three relevant places roughly fifty miles apart — Sumas (the stand, the owner’s
+      home, the specialty patch), the Skagit contract fields growing the bulk of the
+      crop, and Ferndale where the helping family lives.
+    </p>
+    <p>
+      That is not a detail. Running the same four southern stops from the wrong origin:
+    </p>
+    <div class="tw">
+      <table>
+        <thead><tr><th>Run</th><th>From Sumas</th><th>From Skagit</th><th>Difference</th></tr></thead>
+        <tbody>
+          <tr><td>Four Bellingham stores + Ferndale</td><td class="n">63 mi</td>
+            <td class="n">81 mi</td><td class="n">Sumas wins by 18</td></tr>
+          <tr class="lead"><td>Burlington, Mt Vernon, Stanwood, Marysville</td><td class="n">163 mi</td>
+            <td class="n">72 mi</td><td class="n">Skagit wins by 91</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="margin-top:14px">
+      Ninety-one miles is about <strong>two and a half hours and $64</strong>, on one
+      run. And the answer flips depending on where the stops are, which is exactly why
+      it should not become a habit. The planner now computes both every morning and
+      says which to load — that comparison is the single most valuable thing the real
+      addresses unlocked.
+    </p>
+    <p>
+      One honest correction that came with it: I had described the distance model as
+      good enough for “a compact territory.” This territory is 120 miles end to end,
+      and <strong>Oak Harbor is on Whidbey Island</strong>, where the real drive is far
+      longer than the straight line. Trust the planner’s <em>comparisons</em>; treat its
+      clock times as a plan, not a promise, until a real distance service is wired in.
+    </p>
+  </section>
+
+  <section>
+    <p class="eyebrow">Loading point</p>
+    <h2>Sumas or Skagit changes the run by about 90 miles</h2>
+    <p>
+      With product coming off the Sumas patch and the Skagit contract fields ~50 miles
+      apart, which one a truck loads at is worth real distance — and the answer flips
+      depending on where the stops are. The planner now works both out and says which is
+      shorter, so nobody has to do it in their head at 5am.
+    </p>
+    <div class="tw">
+      <table>
+        <thead><tr><th>Run</th><th>From Sumas</th><th>From Skagit</th><th>Shorter</th></tr></thead>
+        <tbody>
+          <tr><td>Four Bellingham stores + Ferndale</td><td class="n">63 mi</td>
+            <td class="n">81 mi</td><td>Sumas, by 18</td></tr>
+          <tr class="lead"><td>Burlington, Mt Vernon, Stanwood, Marysville</td><td class="n">163 mi</td>
+            <td class="n">72 mi</td><td>Skagit, by 91</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="margin-top:14px">
+      The planner also reports the door-to-door time including the drive out from
+      Ferndale and back, as a plain number. One honest limit: Oak Harbor is on Whidbey
+      Island and I-5 through Everett is nothing like the average speed the model assumes,
+      so trust the <em>comparisons</em> and treat the clock times as approximate until a
+      real distance service is wired in.
+    </p>
+  </section>
+
+  <section>
+    <p class="eyebrow">Store list</p>
+    <h2>Thirty stores, searchable, one tap away</h2>
+    <p>
+      Everyone currently ordering plus the other grocery stores across the delivery area
+      — Whatcom, Skagit, Snohomish and Seattle — with real geocoded locations, straight-line
+      distance from the stand, and tap-to-call and tap-to-map. It is a phone book, not a
+      recommendation: the family knows the territory, this just saves looking things up.
+    </p>
+    <p>
+      It lives on its own <strong>Stores</strong> tab. Add, remove and re-tag freely.
+    </p>
+  </section>
+
+  <section>
+    <p class="eyebrow">Do this first</p>
+    <h2>Worth doing even if you never touch the software</h2>
+    <p>None of these five need a computer, and all of them pay off this season.</p>
+    <ul class="checks">
+      <li><span class="box"></span><div>
+        <b>Name and price the display kits</b>
+        <span>Then photograph each one as you build it this year. This is the highest-leverage change in the whole plan, and it is a conversation, not a codebase.</span>
+      </div></li>
+      <li><span class="box"></span><div>
+        <b>Print the sell sheet</b>
+        <span>One page, on a desk, at every prospect. Independents and co-ops decide far faster than regional chains — start there.</span>
+      </div></li>
+      <li><span class="box"></span><div>
+        <b>Leave a re-order card on every display</b>
+        <span>Costs pennies. If buyers keep phoning instead, nothing is lost — the phone still works.</span>
+      </div></li>
+      <li><span class="box"></span><div>
+        <b>Photograph every build</b>
+        <span>Even just into a shared album. Three seasons of that is a catalogue no competitor can copy.</span>
+      </div></li>
+      <li><span class="box"></span><div>
+        <b>Ask every account which delivery day suits them</b>
+        <span>Then steer them toward the day the truck is already in their part of town. Route density is the biggest single lever on delivery cost.</span>
+      </div></li>
+    </ul>
+  </section>
+
+  <section>
+    <p class="eyebrow">Over breakfast</p>
+    <h2>What I need from the family</h2>
+    <div class="qs">
+      <div class="q"><div><b>What do you actually charge?</b>
+        <span>Real prices, real bin counts, and what the display build is worth to you. Everything in the prototype is a placeholder standing in for this.</span></div></div>
+      <div class="q"><div><b>Where is the territory, really?</b>
+        <span>The route planner needs the actual depot and the actual stores. Its answers are only as good as those coordinates.</span></div></div>
+      <div class="q"><div><b>Are five kits the right five?</b>
+        <span>I invented them from merchandising research. You have built hundreds of these — which ones are wrong, and what is missing?</span></div></div>
+      <div class="q"><div><b>Who would actually hold the phone?</b>
+        <span>The driver flow assumes one person does load-out, delivery and the photo. If that is three people, the design changes.</span></div></div>
+      <div class="q"><div><b>What is the worst part of October?</b>
+        <span>I optimised for what the research says goes wrong. You know what actually goes wrong, and that should outrank the research.</span></div></div>
+    </div>
+  </section>
+
+  <footer>
+    <p>
+      Full research notes, the AI opportunity map, a week-by-week season playbook, costs
+      and a phased roadmap are in the <code>docs/</code> folder alongside the prototype.
+      Sources are linked at the end of the research notes.
+    </p>
+  </footer>
+
+</div>
+
+</body>
+</html>

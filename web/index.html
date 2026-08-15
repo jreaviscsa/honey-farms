@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Honey Farms — Pumpkins & Fall Displays for Grocery</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="description" content="Family-grown pumpkins, heirlooms and fall ornamentals delivered to your store — with the display built for you.">
+<link rel="stylesheet" href="assets/css/app.css">
+<style>
+  .hero {
+    background:
+      radial-gradient(1100px 460px at 78% -12%, rgba(237,161,28,.30), transparent 60%),
+      radial-gradient(760px 420px at 8% 8%, rgba(217,84,26,.16), transparent 62%),
+      var(--cream);
+    padding: 40px 0 46px;
+    border-bottom: 1px solid var(--line);
+  }
+  .hero h1 { font-family: var(--font-display); font-size: clamp(2rem, 6.2vw, 3.1rem); margin-bottom: .34em; }
+  .hero p.lede { font-size: 1.1rem; color: var(--ink-soft); max-width: 34em; }
+  .hero-cta { margin-top: 22px; display: flex; gap: 12px; flex-wrap: wrap; }
+  .hero-proof { margin-top: 26px; display: flex; gap: 22px; flex-wrap: wrap; }
+  .hero-proof div { min-width: 118px; }
+  .hero-proof b { display: block; font-size: 1.5rem; font-family: var(--font-display); color: var(--pumpkin-dark); line-height: 1.1; }
+  .hero-proof span { font-size: .8rem; color: var(--ink-soft); }
+
+  .value { display: grid; gap: 16px; }
+  @media (min-width: 780px) { .value { grid-template-columns: repeat(3, 1fr); } }
+  .value .card { height: 100%; }
+  .value .ico { font-size: 1.7rem; display: block; margin-bottom: 8px; }
+
+  .band { background: var(--ink); color: #f6ece0; }
+  .band h2 { color: #fff; }
+  .band .card { background: #3a2c20; border-color: #4d3b2c; color: #f6ece0; }
+  .band .muted { color: #c9b6a2; }
+
+  .steps { counter-reset: s; display: grid; gap: 14px; }
+  @media (min-width: 780px) { .steps { grid-template-columns: repeat(4, 1fr); } }
+  .step { position: relative; padding-top: 6px; }
+  .step .n {
+    width: 34px; height: 34px; border-radius: 50%; background: var(--pumpkin); color: #fff;
+    display: grid; place-items: center; font-weight: 700; margin-bottom: 10px;
+  }
+  .kitstrip { display: grid; gap: 14px; }
+  @media (min-width: 700px) { .kitstrip { grid-template-columns: repeat(3, 1fr); } }
+
+  .qrcard { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  footer.site { background: var(--ink); color: #c9b6a2; padding: 30px 0; font-size: .875rem; }
+  footer.site a { color: var(--honey); }
+  .note {
+    background: var(--honey-soft); border: 1px solid #e8c987; border-radius: var(--radius);
+    padding: 12px 14px; font-size: .85rem; color: #6b4a08;
+  }
+</style>
+</head>
+<body>
+<header class="appbar" data-appbar></header>
+
+<section class="hero">
+  <div class="wrap">
+    <div class="eyebrow">Wholesale · Fall 2026 season</div>
+    <h1>The pumpkins arrive.<br>The display arrives with them.</h1>
+    <p class="lede">
+      We're a family farm growing carving pumpkins, heirlooms and fall ornamentals
+      for grocery produce departments. We deliver on a schedule you can set your
+      watch by — and we build the display before we leave.
+    </p>
+    <div class="hero-cta">
+      <a class="btn btn-lg" href="order.html">Place a wholesale order</a>
+      <a class="btn btn-lg btn-ghost" href="catalog.html">See the catalogue &amp; prices</a>
+    </div>
+    <div id="hero-shot" style="margin-top:24px"></div>
+    <div class="hero-proof">
+      <div><b>13</b><span>varieties &amp; ornamentals</span></div>
+      <div><b>5</b><span>ready-built display kits</span></div>
+      <div><b>Sept–Nov</b><span>weekly delivery windows</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="eyebrow">Why stores re-order</div>
+      <h2>Three things that are hard to buy anywhere else</h2>
+    </div>
+    <div class="value">
+      <div class="card">
+        <span class="ico" aria-hidden="true">✨</span>
+        <h3>We build the display</h3>
+        <p class="muted small">Every delivery includes the build — bales, stalks, staging, the whole
+        thing — from a named kit you picked in advance. Your team keeps doing their job while
+        the set goes up.</p>
+      </div>
+      <div class="card">
+        <span class="ico" aria-hidden="true">🕐</span>
+        <h3>We hit your receiving window</h3>
+        <p class="muted small">Routes are planned the night before around your dock hours, not ours.
+        You get a text when the truck leaves the farm and a photo when the display is finished.</p>
+      </div>
+      <div class="card">
+        <span class="ico" aria-hidden="true">🎃</span>
+        <h3>Variety that photographs</h3>
+        <p class="muted small">Cinderella, Jarrahdale, Fairytale, Knucklehead, Lumina white and warty
+        heirlooms alongside the carving mass. The pieces customers stop and photograph.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section band">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="eyebrow" style="color:var(--honey)">How it works</div>
+      <h2>Four steps, most of them ours</h2>
+    </div>
+    <div class="steps">
+      <div class="step">
+        <div class="n">1</div>
+        <h3>Pick a kit</h3>
+        <p class="muted small">Choose a display kit and a delivery day. Two minutes on your phone —
+        scan the code on your shelf tag and the order is half-filled already.</p>
+      </div>
+      <div class="step">
+        <div class="n">2</div>
+        <h3>We confirm</h3>
+        <p class="muted small">You get a written confirmation with the exact bin count, price and
+        the window we'll arrive in. No surprises on the invoice.</p>
+      </div>
+      <div class="step">
+        <div class="n">3</div>
+        <h3>We deliver &amp; build</h3>
+        <p class="muted small">Into your window, off the truck, set and staged. You sign on the
+        driver's phone; we send you the photo.</p>
+      </div>
+      <div class="step">
+        <div class="n">4</div>
+        <h3>We watch the sell-through</h3>
+        <p class="muted small">We check in before you run out. Re-ordering is one tap on the
+        confirmation text.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="eyebrow">Display kits</div>
+      <h2>Pick the set, we bring everything it needs</h2>
+      <p class="muted">Each kit is a fixed bill of materials, so you know the cost before we load.</p>
+    </div>
+    <div class="kitstrip" id="kits"></div>
+    <p style="margin-top:16px"><a class="btn btn-ghost" href="displays.html">See all kits and how they're built →</a></p>
+  </div>
+</section>
+
+<section class="section" style="background:var(--cream-2)">
+  <div class="wrap">
+    <div class="card qrcard">
+      <div class="qr" id="qr-order" aria-hidden="true"></div>
+      <div class="grow" style="min-width:240px">
+        <div class="eyebrow">For produce managers</div>
+        <h2 style="margin-bottom:.3em">Re-order in about 30 seconds</h2>
+        <p class="muted small" style="margin-bottom:12px">
+          We leave a card like this on the display. Scan it with your phone camera —
+          your store, your usual kit and your last quantities are already filled in.
+          Change what you need, tap send.
+        </p>
+        <a class="btn" href="order.html">Try the order form</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="grid grid-2">
+      <div class="card">
+        <div class="eyebrow">Questions</div>
+        <h3>Talk to us</h3>
+        <p class="muted small">Call or text the farm — a person answers. For anything after
+        hours, the assistant on this site can quote a kit, check an order or take a
+        callback request.</p>
+        <div class="row" style="margin-top:12px">
+          <a class="btn btn-ghost btn-sm" href="tel:+15555550142">Call the farm</a>
+          <button class="btn btn-sm" data-open-chat>Ask the assistant</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="eyebrow">New this season</div>
+        <h3>Second-season pie program</h3>
+        <p class="muted small">Carving demand falls off a cliff on November 1st. Sugar pumpkins
+        merchandised as food — not decor — keep the space earning through Thanksgiving.
+        Ask us about the Pie &amp; Bake set.</p>
+      </div>
+    </div>
+
+    <div class="card" id="stand-card" style="margin-top:22px"></div>
+
+    <div class="card" id="gallery-card" style="margin-top:22px">
+      <div class="spread" style="align-items:flex-start">
+        <div>
+          <div class="eyebrow">From the farm</div>
+          <h3 style="margin-bottom:.2em">What we've been growing</h3>
+        </div>
+        <a class="btn btn-sm btn-ghost" id="ig-link" target="_blank" rel="noopener">Follow along</a>
+      </div>
+      <div id="gallery" style="margin-top:14px"></div>
+    </div>
+
+    <div class="note" style="margin-top:18px">
+      <b>Prototype — not a real storefront.</b> Built for the Honey Farms family to review.
+      The photographs and the farm stand address are theirs; <b>every price, contact name,
+      phone number and store receiving time on this site is placeholder data</b> and should
+      not be relied on by anyone. Store names appear as delivery destinations only and imply
+      no endorsement or business relationship.
+    </div>
+  </div>
+</section>
+
+<footer class="site">
+  <div class="wrap">
+    <div class="spread" style="align-items:flex-start;flex-wrap:wrap;gap:18px">
+      <div>
+        <strong style="color:#fff;font-family:var(--font-display);font-size:1.1rem">Honey Farms</strong>
+        <div class="tiny" style="margin-top:6px">Local heirloom and specialty pumpkins,
+          squash and gourds, supplied with care.</div>
+      </div>
+      <div class="tiny">
+        <a href="catalog.html">Catalogue</a> · <a href="displays.html">Display kits</a> ·
+        <a href="order.html">Order</a> · <a href="dispatch.html">Team tools</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script src="assets/js/qr.js"></script>
+<script src="assets/js/data.js"></script>
+<script src="assets/js/store.js"></script>
+<script src="assets/js/chat.js"></script>
+<script>
+  HF.ui.chrome('', {
+    noTabs: true,
+    right: '<a class="nav" href="catalog.html">Catalogue</a>' +
+           '<a class="nav" href="displays.html">Displays</a>' +
+           '<a class="nav" href="order.html">Order</a>' +
+           '<a class="nav" href="dispatch.html">Team</a>'
+  });
+
+  document.getElementById('kits').innerHTML = HF.kits.slice(0, 3).map(function (k) {
+    var t = HF.orderTotals(k.lines);
+    return '<a class="card" style="text-decoration:none;color:inherit;display:block" href="displays.html#' + k.id + '">' +
+      (function () {
+        var g = HF.galleryFor(k.id);
+        return g
+          ? '<img src="assets/img/farm/' + HF.ui.esc(g.file) + '" alt="' + HF.ui.esc(g.alt) +
+            '" loading="lazy" style="width:100%;aspect-ratio:4/3;object-fit:cover;' +
+            'border-radius:var(--radius);display:block;margin-bottom:12px">'
+          : '<div class="photo" style="min-height:110px;margin-bottom:12px"><span>' +
+            '<span class="ico">🖼️</span>no photo yet</span></div>';
+      })() +
+      '<h3 style="margin-bottom:.25em">' + HF.ui.esc(k.name) + '</h3>' +
+      '<div class="tiny faint" style="margin-bottom:8px">' + HF.ui.esc(k.footprint) + '</div>' +
+      '<p class="small muted" style="margin-bottom:10px">' + HF.ui.esc(k.blurb) + '</p>' +
+      '<span class="pill pill-honey">from ' + HF.money0(t.total + k.setup) + ' installed</span></a>';
+  }).join('');
+
+  // The QR points at the order form. On a real deployment this becomes the
+  // live domain; the encoder is the same one used for shelf tags and run sheets.
+  QR.render('#qr-order', location.origin + location.pathname.replace(/index\.html$/, '') + 'order.html?src=card', { size: 132, margin: 2 });
+
+  // ---- Hero photograph ----------------------------------------------------
+  (function () {
+    var h = HF.heroPhoto && HF.heroPhoto();
+    if (!h) return;
+    document.getElementById('hero-shot').innerHTML =
+      '<img src="assets/img/farm/' + HF.ui.esc(h.file) + '" alt="' + HF.ui.esc(h.alt) + '" ' +
+      'style="width:100%;max-height:340px;object-fit:cover;border-radius:var(--radius-lg);display:block">' +
+      (h.caption ? '<div class="tiny faint" style="margin-top:7px">' +
+        HF.ui.esc(h.caption) + '</div>' : '');
+  })();
+
+  // ---- Farm stand ---------------------------------------------------------
+  // Public-facing only: where to find it and what's there. Deliberately no
+  // inventory or retail pricing — the stand is a second channel, not a second
+  // system to keep up to date during the four weeks that matter.
+  (function () {
+    var s = HF.meta.farmStand;
+    var full = [s.address, s.city].filter(Boolean).join(', ');
+    var mapUrl = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(full);
+
+    document.getElementById('stand-card').innerHTML =
+      (function () {
+        var s = HF.gallery.filter(function (g) { return g.file === 'farm-stand.jpg'; })[0];
+        return s ? '<img src="assets/img/farm/' + HF.ui.esc(s.file) + '" alt="' +
+          HF.ui.esc(s.alt) + '" loading="lazy" style="width:100%;aspect-ratio:16/9;' +
+          'object-fit:cover;border-radius:var(--radius);display:block;margin-bottom:14px">' : '';
+      })() +
+      '<div class="eyebrow">Come to us</div>' +
+      '<h3 style="margin-bottom:.25em">The farm stand</h3>' +
+      '<p class="muted small" style="margin-bottom:12px">' + HF.ui.esc(s.note) + '</p>' +
+      '<div class="panel">' +
+        '<b>' + HF.ui.esc(s.address) + '</b>' +
+        (s.city ? '<div class="small muted">' + HF.ui.esc(s.city) + '</div>'
+                : '<div class="tiny" style="color:var(--stop);margin-top:4px">' +
+                  '⚠ City still needed before this address is usable</div>') +
+        (s.hours ? '<div class="small muted" style="margin-top:6px">' + HF.ui.esc(s.hours) + '</div>'
+                 : '<div class="tiny faint" style="margin-top:4px">Opening hours to confirm</div>') +
+      '</div>' +
+      (s.city ? '<a class="btn btn-sm btn-ghost" style="margin-top:12px" target="_blank" ' +
+                'rel="noopener" href="' + mapUrl + '">Get directions</a>' : '');
+  })();
+
+  // ---- Farm gallery -------------------------------------------------------
+  (function () {
+    var ig = HF.meta.social;
+    var link = document.getElementById('ig-link');
+    link.href = ig.instagramUrl;
+    link.textContent = '@' + ig.instagram;
+
+    var box = document.getElementById('gallery');
+    if (!HF.gallery.length) {
+      box.innerHTML =
+        '<div class="photo" style="min-height:120px"><span><span class="ico">📷</span>' +
+        'Waiting on the real photos<br><span class="tiny">Drop them in ' +
+        '<span class="kbd">web/assets/img/farm/</span></span></span></div>';
+      return;
+    }
+    box.innerHTML = '<div class="grid grid-3">' + HF.gallery.map(function (g) {
+      return '<figure style="margin:0">' +
+        '<img src="assets/img/farm/' + HF.ui.esc(g.file) + '" alt="' + HF.ui.esc(g.alt || '') + '" ' +
+        'loading="lazy" style="width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:var(--radius);display:block">' +
+        (g.caption ? '<figcaption class="tiny muted" style="margin-top:6px">' +
+          HF.ui.esc(g.caption) + '</figcaption>' : '') +
+      '</figure>';
+    }).join('') + '</div>';
+  })();
+</script>
+</body>
+</html>

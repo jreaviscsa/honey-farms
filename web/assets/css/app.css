@@ -1,0 +1,274 @@
+/* Honey Farms — shared design system.
+   Mobile-first. Designed to be read on a phone, outdoors, in bright sun,
+   possibly with cold hands and work gloves: high contrast, big tap targets,
+   no hover-dependent affordances. */
+
+:root {
+  --ink: #2a1f16;
+  --ink-soft: #5c4a3a;
+  --ink-faint: #8a7563;
+  --paper: #ffffff;
+  --cream: #fdf8f0;
+  --cream-2: #f6ecdd;
+  --line: #e6d8c4;
+
+  --pumpkin: #d9541a;
+  --pumpkin-dark: #b34314;
+  --honey: #eda11c;
+  --honey-soft: #fbe9c4;
+  --vine: #4a6b3d;
+  --vine-soft: #e3ecdd;
+  --berry: #9b2b3a;
+  --sky: #2f6f8f;
+
+  --ok: #3f7d44;
+  --warn: #c47b12;
+  --stop: #b3301f;
+
+  --radius: 12px;
+  --radius-lg: 18px;
+  --shadow: 0 1px 2px rgba(42, 31, 22, .07), 0 4px 14px rgba(42, 31, 22, .06);
+  --shadow-lg: 0 2px 6px rgba(42, 31, 22, .09), 0 18px 40px rgba(42, 31, 22, .12);
+  --tap: 48px;
+
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--ink);
+  background: var(--cream);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4 { line-height: 1.2; margin: 0 0 .5em; font-weight: 700; }
+h1 { font-size: 1.75rem; letter-spacing: -.02em; }
+h2 { font-size: 1.3rem; letter-spacing: -.01em; }
+h3 { font-size: 1.05rem; }
+p { margin: 0 0 1em; }
+a { color: var(--pumpkin-dark); }
+
+.display { font-family: var(--font-display); font-weight: 600; }
+
+/* ---------- Layout ---------- */
+.wrap { max-width: 900px; margin: 0 auto; padding: 0 16px; }
+.wrap-wide { max-width: 1180px; margin: 0 auto; padding: 0 16px; }
+.stack > * + * { margin-top: 14px; }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.row-tight { display: flex; gap: 6px; align-items: center; }
+.spread { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.grow { flex: 1 1 auto; min-width: 0; }
+.center { text-align: center; }
+.muted { color: var(--ink-soft); }
+.faint { color: var(--ink-faint); }
+.small { font-size: .875rem; }
+.tiny { font-size: .78rem; }
+.nowrap { white-space: nowrap; }
+.hide { display: none !important; }
+
+.grid { display: grid; gap: 14px; }
+@media (min-width: 620px) { .grid-2 { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 880px) { .grid-3 { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 620px) and (max-width: 879px) { .grid-3 { grid-template-columns: 1fr 1fr; } }
+
+/* ---------- App bar ---------- */
+.appbar {
+  position: sticky; top: 0; z-index: 40;
+  background: var(--ink); color: #fff;
+  box-shadow: 0 2px 10px rgba(0,0,0,.18);
+}
+.appbar-inner {
+  display: flex; align-items: center; gap: 12px;
+  max-width: 1180px; margin: 0 auto; padding: 10px 16px;
+  min-height: 56px;
+}
+.brand { display: flex; align-items: center; gap: 9px; color: #fff; text-decoration: none; font-weight: 700; flex: none; }
+.brand-mark {
+  width: 30px; height: 30px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--honey), var(--pumpkin) 70%);
+  display: grid; place-items: center; font-size: 15px; flex: none;
+}
+.brand-name { font-family: var(--font-display); font-size: 1.05rem; letter-spacing: .01em; white-space: nowrap; }
+.appbar .spacer { flex: 1 1 auto; min-width: 0; }
+/* The link group scrolls inside itself rather than pushing the page wider —
+   on a 390px phone four labels will not fit, and a horizontally scrolling
+   *page* is the one layout bug that makes a site feel broken. */
+.appbar-nav {
+  display: flex; gap: 2px; flex: 0 1 auto; min-width: 0;
+  overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.appbar-nav::-webkit-scrollbar { display: none; }
+.appbar a.nav {
+  color: #f3e6d5; text-decoration: none; font-size: .9rem;
+  padding: 8px 10px; border-radius: 8px; white-space: nowrap; flex: none;
+}
+.appbar a.nav[aria-current="page"] { background: rgba(255,255,255,.14); color: #fff; }
+@media (max-width: 420px) { .appbar a.nav { font-size: .82rem; padding: 8px 7px; } }
+
+/* Bottom tab bar for the field/ops tools */
+.tabbar {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
+  display: flex; background: var(--paper);
+  border-top: 1px solid var(--line);
+  padding-bottom: env(safe-area-inset-bottom);
+  box-shadow: 0 -2px 14px rgba(42,31,22,.08);
+}
+.tabbar a {
+  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 8px 4px; min-height: var(--tap);
+  color: var(--ink-faint); text-decoration: none; font-size: .68rem; font-weight: 600;
+}
+.tabbar a[aria-current="page"] { color: var(--pumpkin-dark); }
+.tabbar .ico { font-size: 1.25rem; line-height: 1; }
+@media (max-width: 400px) { .tabbar a { font-size: .62rem; padding: 8px 2px; } }
+.has-tabbar { padding-bottom: 78px; }
+
+/* ---------- Cards & surfaces ---------- */
+.card {
+  background: var(--paper); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow);
+}
+.card-tight { padding: 12px; }
+.card-flush { padding: 0; overflow: hidden; }
+.panel { background: var(--cream-2); border-radius: var(--radius); padding: 14px; }
+.section { padding: 28px 0; }
+.section-head { margin-bottom: 16px; }
+.eyebrow {
+  text-transform: uppercase; letter-spacing: .1em; font-size: .72rem;
+  font-weight: 700; color: var(--pumpkin-dark); margin-bottom: 6px;
+}
+.hr { height: 1px; background: var(--line); border: 0; margin: 18px 0; }
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: var(--tap); padding: 12px 18px;
+  border-radius: var(--radius); border: 1px solid transparent;
+  font: inherit; font-weight: 650; text-decoration: none; cursor: pointer;
+  background: var(--pumpkin); color: #fff;
+  transition: transform .06s ease, filter .15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn:active { transform: translateY(1px); }
+.btn:hover { filter: brightness(1.05); }
+.btn-lg { min-height: 58px; font-size: 1.05rem; padding: 14px 22px; }
+.btn-block { display: flex; width: 100%; }
+.btn-ghost { background: var(--paper); color: var(--ink); border-color: var(--line); }
+.btn-quiet { background: transparent; color: var(--ink-soft); border-color: transparent; }
+.btn-vine { background: var(--vine); }
+.btn-ink { background: var(--ink); }
+.btn-danger { background: var(--stop); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn-sm { min-height: 36px; padding: 6px 12px; font-size: .85rem; border-radius: 9px; }
+
+/* ---------- Forms ---------- */
+label { display: block; font-weight: 600; font-size: .875rem; margin-bottom: 5px; }
+input[type=text], input[type=tel], input[type=email], input[type=number],
+input[type=date], input[type=search], select, textarea {
+  width: 100%; min-height: var(--tap); padding: 11px 12px;
+  font: inherit; color: var(--ink);
+  background: var(--paper); border: 1px solid var(--line); border-radius: 10px;
+  appearance: none;
+}
+textarea { min-height: 88px; resize: vertical; }
+input:focus, select:focus, textarea:focus {
+  outline: 3px solid var(--honey-soft); border-color: var(--honey); outline-offset: 0;
+}
+.field + .field { margin-top: 12px; }
+.hint { font-size: .8rem; color: var(--ink-faint); margin-top: 4px; }
+select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%235c4a3a' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px;
+}
+.check { display: flex; gap: 10px; align-items: flex-start; font-weight: 500; }
+.check input { width: 22px; height: 22px; min-height: 0; flex: none; margin-top: 2px; }
+
+/* Stepper for quantities — big targets, no keyboard needed */
+.stepper { display: flex; align-items: center; gap: 0; }
+.stepper button {
+  width: 46px; height: 46px; flex: none; font-size: 1.35rem; font-weight: 700;
+  border: 1px solid var(--line); background: var(--paper); color: var(--ink);
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.stepper button:first-child { border-radius: 10px 0 0 10px; }
+.stepper button:last-child { border-radius: 0 10px 10px 0; }
+.stepper button:active { background: var(--cream-2); }
+.stepper input {
+  width: 62px; min-height: 46px; text-align: center; border-radius: 0;
+  border-left: 0; border-right: 0; font-weight: 700; font-size: 1.05rem;
+}
+
+/* ---------- Pills, badges, status ---------- */
+.pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 10px; border-radius: 999px;
+  font-size: .75rem; font-weight: 700; letter-spacing: .01em;
+  background: var(--cream-2); color: var(--ink-soft); white-space: nowrap;
+}
+.pill-ok { background: var(--vine-soft); color: var(--ok); }
+.pill-warn { background: #fdf0d6; color: #8a5a06; }
+.pill-stop { background: #fbe0dc; color: var(--stop); }
+.pill-info { background: #dfeaf1; color: var(--sky); }
+.pill-honey { background: var(--honey-soft); color: #8a5a06; }
+
+.dot { width: 9px; height: 9px; border-radius: 50%; flex: none; background: var(--ink-faint); }
+.dot-ok { background: var(--ok); } .dot-warn { background: var(--warn); } .dot-stop { background: var(--stop); }
+
+/* ---------- Tables ---------- */
+.table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+table.data { width: 100%; border-collapse: collapse; font-size: .9rem; }
+table.data th, table.data td { padding: 9px 10px; text-align: left; border-bottom: 1px solid var(--line); }
+table.data th { font-size: .74rem; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-faint); font-weight: 700; }
+table.data tr:last-child td { border-bottom: 0; }
+table.data td.num, table.data th.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ---------- Misc ---------- */
+.qr { display: inline-block; line-height: 0; background: #fff; padding: 8px; border-radius: 8px; border: 1px solid var(--line); }
+.qr svg { display: block; }
+.qr-error { font-size: .75rem; color: var(--stop); }
+
+.kbd { font-family: var(--mono); font-size: .82rem; background: var(--cream-2); padding: 2px 6px; border-radius: 5px; }
+
+.toast {
+  position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: 92px; z-index: 90;
+  background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 999px;
+  font-size: .9rem; font-weight: 600; box-shadow: var(--shadow-lg);
+  opacity: 0; pointer-events: none; transition: opacity .2s ease, bottom .2s ease;
+  max-width: 90vw; text-align: center;
+}
+.toast.show { opacity: 1; bottom: 104px; }
+
+.empty { text-align: center; padding: 36px 18px; color: var(--ink-faint); }
+.empty .ico { font-size: 2.4rem; display: block; margin-bottom: 8px; }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+}
+
+/* Skeleton "photo" tiles — the real site would use farm photography.
+   These are deliberately obvious placeholders, not fake imagery. */
+.photo {
+  border-radius: var(--radius); overflow: hidden; position: relative;
+  background: linear-gradient(135deg, var(--honey-soft), var(--cream-2));
+  display: grid; place-items: center; min-height: 150px;
+  border: 1px dashed var(--line); color: var(--ink-faint);
+  font-size: .8rem; text-align: center; padding: 12px;
+}
+.photo .ico { font-size: 2rem; display: block; margin-bottom: 4px; }
+
+@media print {
+  .appbar, .tabbar, .no-print { display: none !important; }
+  body { background: #fff; }
+  .card { box-shadow: none; }
+}

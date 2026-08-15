@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>QR toolkit — Honey Farms</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/app.css">
+<style>
+  .sheet { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  @media (min-width: 760px) { .sheet { grid-template-columns: repeat(3, 1fr); } }
+  .tag {
+    border: 1px dashed var(--line); border-radius: 10px; padding: 12px;
+    text-align: center; background: #fff; break-inside: avoid;
+  }
+  .tag .qr { border: 0; padding: 0; }
+  /* The generated SVG carries a fixed pixel size; let it shrink to the tile so
+     two columns still fit on a 320px phone. */
+  .tag .qr svg { width: 100%; height: auto; max-width: 150px; }
+  .tag b { display: block; font-size: .8rem; margin-top: 7px; line-height: 1.25; }
+  .tag span { font-size: .66rem; color: var(--ink-faint); display: block; }
+  .kinds { display: grid; gap: 8px; }
+  @media (min-width: 620px) { .kinds { grid-template-columns: repeat(2, 1fr); } }
+  .kind { display: flex; gap: 10px; padding: 12px; border: 2px solid var(--line); border-radius: var(--radius); background: #fff; cursor: pointer; }
+  .kind.on { border-color: var(--pumpkin); background: #fff7f2; }
+  .kind input { width: 20px; height: 20px; min-height: 0; flex: none; margin-top: 2px; }
+  .kind b { display: block; }
+  @media print {
+    .sheet { grid-template-columns: repeat(3, 1fr); }
+    .tag { border-style: solid; border-color: #ddd; }
+  }
+</style>
+</head>
+<body>
+<header class="appbar" data-appbar></header>
+
+<main class="wrap" style="padding-top:16px;padding-bottom:20px">
+  <div class="eyebrow no-print">QR toolkit</div>
+  <h1 class="no-print" style="margin-bottom:.2em">Codes that skip the typing</h1>
+  <p class="muted small no-print" style="max-width:40em">
+    Every code here encodes a URL that lands somebody exactly where they need to be,
+    with the form already filled in. Generated on this page, in your browser — no
+    account, no service, no expiry. Print, cut, and stick them where the work happens.
+  </p>
+
+  <div class="card no-print" style="margin-top:14px">
+    <div class="field">
+      <label for="base">Website address these codes point at</label>
+      <input type="text" id="base" placeholder="https://honeyfarms.com/">
+      <div class="hint">Set this to the real domain before printing anything.
+        Codes printed against a placeholder address will not work.</div>
+    </div>
+  </div>
+
+  <h2 class="no-print" style="margin-top:22px">What to make</h2>
+  <div class="kinds no-print" id="kinds"></div>
+
+  <div class="row no-print" style="margin-top:16px">
+    <button class="btn" id="print">Print this sheet</button>
+    <span class="tiny faint" id="count"></span>
+  </div>
+
+  <div class="hr no-print"></div>
+  <div class="sheet" id="sheet"></div>
+</main>
+
+<script src="assets/js/qr.js"></script>
+<script src="assets/js/data.js"></script>
+<script src="assets/js/store.js"></script>
+<script>
+(function () {
+  var U = HF.ui;
+  U.chrome('', { noTabs: true, right: '<a class="nav" href="dispatch.html">Dispatch</a>' });
+
+  var base = HF.store.pref('qrBase') ||
+    (location.origin === 'null' ? 'https://honeyfarms.example/' :
+      location.origin + location.pathname.replace(/[^/]*$/, ''));
+
+  var elBase = document.getElementById('base');
+  elBase.value = base;
+  elBase.addEventListener('input', function () {
+    base = elBase.value.trim();
+    HF.store.pref('qrBase', base);
+    render();
+  });
+
+  var KINDS = [
+    { id: 'reorder', on: true,  name: 'Re-order cards',
+      hint: 'One per account. Sits on the display; scanning opens the order form pre-filled with that store, its usual kit and last quantities.' },
+    { id: 'bintag',  on: false, name: 'Bin / lot tags',
+      hint: 'One per bin on the truck. Scanning shows field, variety and harvest date — the traceability a buyer asks for during an audit.' },
+    { id: 'stop',    on: false, name: 'Driver stop codes',
+      hint: 'One per stop on today\'s run. Stick to the paperwork; the driver scans instead of scrolling to find the right stop.' },
+    { id: 'menu',    on: false, name: 'Shopper cards',
+      hint: 'Customer-facing. Goes on the display itself — variety guide, carving tips and recipes. Marketing that lives in the store.' }
+  ];
+
+  document.getElementById('kinds').innerHTML = KINDS.map(function (k) {
+    return '<label class="kind' + (k.on ? ' on' : '') + '" data-k="' + k.id + '">' +
+      '<input type="checkbox"' + (k.on ? ' checked' : '') + '>' +
+      '<span><b>' + U.esc(k.name) + '</b><span class="tiny muted">' + U.esc(k.hint) + '</span></span></label>';
+  }).join('');
+
+  document.querySelectorAll('.kind').forEach(function (l) {
+    l.addEventListener('change', function () {
+      var k = KINDS.find(function (x) { return x.id === l.getAttribute('data-k'); });
+      k.on = l.querySelector('input').checked;
+      l.classList.toggle('on', k.on);
+      render();
+    });
+  });
+
+  function url(path) {
+    return base.replace(/\/?$/, '/') + path;
+  }
+
+  function tag(payload, title, sub) {
+    var id = 'q' + Math.random().toString(36).slice(2, 9);
+    return { html: '<div class="tag"><div class="qr" id="' + id + '"></div>' +
+      '<b>' + U.esc(title) + '</b><span>' + U.esc(sub) + '</span></div>',
+      id: id, payload: payload };
+  }
+
+  function build() {
+    var tags = [];
+
+    if (KINDS[0].on) {
+      HF.accounts.forEach(function (a) {
+        // Encode the store, its usual kit and the quantities it last took, so the
+        // scan lands on a form that mostly just needs confirming.
+        var last = HF.store.orders().filter(function (o) { return o.accountId === a.id; }).pop();
+        var q = last ? last.lines.map(function (l) { return l[0] + ':' + l[1]; }).join(',') : '';
+        var p = 'order.html?src=card&store=' + a.id + (a.kit ? '&kit=' + a.kit : '') + (q ? '&q=' + q : '');
+        tags.push(tag(url(p), a.store, 'Scan to re-order · ' + a.id));
+      });
+    }
+
+    if (KINDS[1].on) {
+      var run = HF.store.ordersFor(U.today());
+      var seen = {};
+      run.forEach(function (o) {
+        o.lines.forEach(function (l) {
+          if (!HF.isBin(l[0]) || seen[l[0]]) return;
+          seen[l[0]] = true;
+          var p = HF.product(l[0]);
+          var lot = 'HF26-' + l[0];
+          tags.push(tag(url('catalog.html?lot=' + lot), p.name, 'Lot ' + lot + ' · harvested 2026'));
+        });
+      });
+      if (!Object.keys(seen).length) {
+        HF.products.filter(function (p) { return HF.isBin(p.sku); }).forEach(function (p) {
+          tags.push(tag(url('catalog.html?lot=HF26-' + p.sku), p.name, 'Lot HF26-' + p.sku));
+        });
+      }
+    }
+
+    if (KINDS[2].on) {
+      HF.store.ordersFor(U.today()).forEach(function (o) {
+        var a = HF.account(o.accountId);
+        tags.push(tag(url('driver.html?date=' + o.date + '&stop=' + o.id),
+          a ? a.store : o.id, o.id + ' · ' + U.fmtDate(o.date)));
+      });
+    }
+
+    if (KINDS[3].on) {
+      tags.push(tag(url('displays.html'), 'Meet your pumpkins', 'Variety guide & carving tips'));
+      tags.push(tag(url('index.html'), 'Grown at Honey Farms', 'Our story'));
+      tags.push(tag(url('catalog.html#culinary'), 'Which one do I bake?', 'Pie pumpkin guide'));
+    }
+
+    return tags;
+  }
+
+  function render() {
+    var tags = build();
+    document.getElementById('sheet').innerHTML = tags.map(function (t) { return t.html; }).join('');
+    tags.forEach(function (t) {
+      QR.render('#' + t.id, t.payload, { size: 150, margin: 1 });
+    });
+    document.getElementById('count').textContent = tags.length + ' code' + (tags.length === 1 ? '' : 's');
+  }
+
+  document.getElementById('print').addEventListener('click', function () { window.print(); });
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Catalogue & prices — Honey Farms</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/app.css">
+<style>
+  .catnav { display: flex; gap: 6px; overflow-x: auto; padding: 6px 0 12px; position: sticky; top: 56px; background: var(--cream); z-index: 15; }
+  .catnav a { flex: none; padding: 7px 13px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); text-decoration: none; color: var(--ink-soft); font-size: .82rem; font-weight: 600; }
+  .prod { display: flex; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .prod:last-child { border-bottom: 0; }
+  .prod .swatch { width: 56px; height: 56px; border-radius: 12px; flex: none; display: grid; place-items: center; font-size: 1.6rem; }
+  .prod .price { text-align: right; flex: none; }
+  .prod .price b { display: block; font-size: 1.05rem; }
+  h2.cat { scroll-margin-top: 108px; margin-top: 26px; }
+</style>
+</head>
+<body>
+<header class="appbar" data-appbar></header>
+
+<main class="wrap" style="padding-top:18px;padding-bottom:24px">
+  <div class="eyebrow">Wholesale catalogue · Fall 2026</div>
+  <h1 style="margin-bottom:.2em">What we grow, what it costs</h1>
+  <p class="muted">Bins are filled level full and fit a standard 40&times;48 pallet.
+    Jack-o-lantern bins are 36&Prime;; pie and specialty bins are 24&Prime;.</p>
+
+  <div class="catnav" id="catnav"></div>
+  <div id="cats"></div>
+
+  <h2 style="margin-top:30px">Volume breaks</h2>
+  <div class="card">
+    <table class="data" style="width:100%">
+      <thead><tr><th>Bins per delivery</th><th class="num">Discount</th><th>Also gets you</th></tr></thead>
+      <tbody id="breaks"></tbody>
+    </table>
+    <p class="tiny faint" style="margin:10px 0 0">Half-bushels, bales, bundles and pots ride along
+      but don't count toward the bin total.</p>
+  </div>
+
+  <h2 style="margin-top:28px">Terms at a glance</h2>
+  <div class="grid grid-3">
+    <div class="card"><h3>Delivery</h3><p class="small muted">Mon–Sat mornings, September through mid-November,
+      into your receiving window. Free above a full kit or ~$600; below that, charged by the mile from the farm.</p></div>
+    <div class="card"><h3>Payment</h3><p class="small muted">Net 15 from delivery for established accounts.
+      First order on delivery — cash, check or card (cards add 3%).</p></div>
+    <div class="card"><h3>Quality</h3><p class="small muted">Inspect at delivery and we'll make it right
+      on the spot. Every bin carries a lot tag with field, variety and harvest date.</p></div>
+  </div>
+
+  <div class="card" style="margin-top:22px;background:var(--ink);color:#f3e6d5;border-color:#4d3b2c">
+    <h3 style="color:#fff">Want this as a one-page sell sheet?</h3>
+    <p class="small" style="color:#c9b6a2">The printable version fits on one page, drops in the farm's
+      contact details and is designed to be left on a buyer's desk.</p>
+    <a class="btn" style="margin-top:6px" href="print/sell-sheet.html">Open the printable sell sheet →</a>
+  </div>
+</main>
+
+<script src="assets/js/qr.js"></script>
+<script src="assets/js/data.js"></script>
+<script src="assets/js/store.js"></script>
+<script src="assets/js/chat.js"></script>
+<script>
+(function () {
+  var U = HF.ui;
+  U.chrome('', { noTabs: true, right:
+    '<a class="nav" href="displays.html">Displays</a><a class="nav" href="order.html">Order</a>' });
+
+  var CATS = [
+    ['carving',  'Carving pumpkins', '🎃', '#fbe3d2'],
+    ['specialty','Specialty & heirloom', '🫧', '#e6e3f2'],
+    ['culinary', 'Pie & culinary', '🥧', '#fbeed2'],
+    ['mini',     'Minis & gourds', '🌰', '#f2e8d8'],
+    ['trim',     'Bales, stalks & trim', '🌾', '#e6eddd']
+  ];
+
+  document.getElementById('catnav').innerHTML = CATS.map(function (c) {
+    return '<a href="#' + c[0] + '">' + U.esc(c[1]) + '</a>';
+  }).join('');
+
+  document.getElementById('cats').innerHTML = CATS.map(function (c) {
+    var items = HF.products.filter(function (p) { return p.cat === c[0]; });
+    if (!items.length) return '';
+    return '<h2 class="cat" id="' + c[0] + '">' + U.esc(c[1]) + '</h2>' +
+      '<div class="card card-tight">' + items.map(function (p) {
+        return '<div class="prod">' +
+          '<div class="swatch" style="background:' + c[3] + '">' + c[2] + '</div>' +
+          '<div class="grow"><b>' + U.esc(p.name) + '</b>' +
+            '<div class="small muted">' + U.esc(p.blurb) + '</div>' +
+            '<div class="tiny faint" style="margin-top:3px">~' + p.pieces +
+              ' pieces · ' + p.weight + ' lb per ' + U.esc(p.unit) + '</div></div>' +
+          '<div class="price"><b>' + HF.money0(p.price) + '</b>' +
+            '<span class="tiny faint">per ' + U.esc(p.unit) + '</span></div>' +
+        '</div>';
+      }).join('') + '</div>';
+  }).join('');
+
+  document.getElementById('breaks').innerHTML = HF.priceBreaks.map(function (b) {
+    return '<tr><td>' + b.minBins + '+ bins</td><td class="num">' +
+      Math.round(b.discount * 100) + '%</td><td class="small muted">' +
+      (b.minBins >= 40 ? 'Priority delivery window' : b.minBins >= 20 ? 'First pick of the heirlooms' : 'Standard') +
+      '</td></tr>';
+  }).join('');
+})();
+</script>
+</body>
+</html>

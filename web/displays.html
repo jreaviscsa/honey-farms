@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Display kits — Honey Farms</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/app.css">
+<style>
+  .kit { scroll-margin-top: 70px; }
+  .kit-head { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-start; }
+  .kit-head .photo { flex: 1 1 240px; min-height: 170px; }
+  .kit-head .kitshot {
+    flex: 1 1 240px; min-width: 0; max-width: 100%;
+    aspect-ratio: 4 / 3; object-fit: cover;
+    border-radius: var(--radius); display: block;
+  }
+  .kit-head .meat { flex: 2 1 300px; }
+  .bom td { padding: 7px 4px; border-bottom: 1px solid var(--line); font-size: .9rem; }
+  .bom tr:last-child td { border-bottom: 0; }
+  .bom .q { font-weight: 700; width: 46px; }
+  .rules { counter-reset: r; }
+  .rules li { margin-bottom: 12px; }
+  .rules b { display: block; }
+</style>
+</head>
+<body>
+<header class="appbar" data-appbar></header>
+
+<main class="wrap" style="padding-top:18px;padding-bottom:24px">
+  <div class="eyebrow">Display kits</div>
+  <h1 style="margin-bottom:.2em">The display is the product</h1>
+  <p class="muted" style="max-width:38em">
+    A pallet of pumpkins in a back room earns nothing. The same pumpkins, staged
+    properly at the entrance, sell out. These are the five sets we build — each one
+    a fixed bill of materials, so the store knows the cost and our crew knows exactly
+    what to load.
+  </p>
+
+  <div class="card" style="margin-top:18px;background:var(--honey-soft);border-color:#e8c987">
+    <b>Why name them</b>
+    <p class="small" style="margin:6px 0 0;color:#6b4a08">
+      These are drawn from the family's own photographs — the sets they already build.
+      Writing them down as named kits with a fixed bill of materials means a buyer can pick one
+      over the phone, the load list comes out automatically, and a new helper has something to
+      follow. Names and contents are a starting point; change them to match what you actually do.
+    </p>
+  </div>
+
+  <div id="kits" class="stack" style="margin-top:22px"></div>
+
+  <h2 style="margin-top:32px">The rules behind every build</h2>
+  <div class="card">
+    <ol class="rules" style="margin:0;padding-left:20px">
+      <li><b>Three heights, always.</b> Bales or crates on the floor, the orange mass at
+        waist height, stalks or a jumbo above the sightline. A flat display reads as a
+        pile of stock; a stepped one reads as a scene.</li>
+      <li><b>Never let product touch the ground.</b> Always a bale, crate or grower bin
+        underneath. It keeps pumpkins clean, makes restocking faster, and instantly
+        looks intentional.</li>
+      <li><b>Repeat colour across the run.</b> Place the whites and heirlooms in a Z
+        along the display so the eye travels the whole length instead of stopping at
+        the first interesting thing.</li>
+      <li><b>Premium needs contrast.</b> Heirlooms next to the carving mass just look
+        like odd pumpkins. Next to floral, cider or the bakery they look expensive.</li>
+      <li><b>Satellites beat one big pile.</b> A second display by the Halloween candy
+        and minis at the register consistently outsell adding more depth to the main set.</li>
+      <li><b>Sign the varieties.</b> Shoppers won't pay a premium for a pumpkin they
+        can't name. A variety card with the QR to recipes and carving guides earns its space.</li>
+      <li><b>Leave it full.</b> Before you drive away, face it up and close the gaps.
+        A half-picked display stops selling long before it's empty.</li>
+    </ol>
+  </div>
+
+  <h2 style="margin-top:28px">Build it, then prove it</h2>
+  <div class="grid grid-2">
+    <div class="card">
+      <h3>Photo before you leave</h3>
+      <p class="small muted">Every build gets one wide shot from the customer's approach angle.
+        It goes to the buyer by text, into the account's history, and onto our own reference
+        board. Three seasons of that is a catalogue nobody else can copy.</p>
+    </div>
+    <div class="card">
+      <h3>The re-order card</h3>
+      <p class="small muted">A small card sits on the display with a QR pointing at a
+        pre-filled order form. When the set looks thin, the produce manager scans it,
+        adjusts a number and sends. No phone tag, no email chain.</p>
+      <a class="btn btn-sm btn-ghost" style="margin-top:8px" href="qr.html">Make the cards →</a>
+    </div>
+  </div>
+</main>
+
+<script src="assets/js/qr.js"></script>
+<script src="assets/js/data.js"></script>
+<script src="assets/js/store.js"></script>
+<script src="assets/js/chat.js"></script>
+<script>
+(function () {
+  var U = HF.ui;
+  U.chrome('displays');
+
+  document.getElementById('kits').innerHTML = HF.kits.map(function (k) {
+    var t = HF.orderTotals(k.lines);
+    return '<section class="card kit" id="' + k.id + '">' +
+      '<div class="kit-head">' +
+        (function () {
+          var g = HF.galleryFor(k.id);
+          return g
+            ? '<img class="kitshot" src="assets/img/farm/' + U.esc(g.file) + '" alt="' +
+              U.esc(g.alt) + '" loading="lazy">'
+            : '<div class="photo"><span><span class="ico">🖼️</span>no photo yet<br>' +
+              U.esc(k.name) + '</span></div>';
+        })() +
+        '<div class="meat">' +
+          '<h2 style="margin-bottom:.15em">' + U.esc(k.name) + '</h2>' +
+          '<div class="tiny faint" style="margin-bottom:8px">' + U.esc(k.footprint) + '</div>' +
+          '<p class="small" style="margin-bottom:10px">' + U.esc(k.blurb) + '</p>' +
+          '<div class="row">' +
+            '<span class="pill pill-honey">' + HF.money0(t.total + k.setup) + ' installed</span>' +
+            '<span class="pill">' + t.bins + ' bins</span>' +
+            '<span class="pill">~' + t.pieces.toLocaleString() + ' pieces</span>' +
+          '</div>' +
+          '<a class="btn btn-sm" style="margin-top:12px" href="order.html?kit=' + k.id + '">Order this kit</a>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="hr"></div>' +
+      '<div class="grid grid-2">' +
+        '<div>' +
+          '<b class="small">What we bring</b>' +
+          '<table class="bom" style="width:100%;margin-top:6px">' +
+            k.lines.map(function (l) {
+              var p = HF.product(l[0]);
+              return '<tr><td class="q">' + l[1] + '</td><td>' + U.esc(p.name) +
+                '<div class="tiny faint">' + U.esc(p.unit) + '</div></td>' +
+                '<td class="num" style="text-align:right">' + HF.money0(p.price * l[1]) + '</td></tr>';
+            }).join('') +
+            '<tr><td class="q"></td><td>Display build &amp; staging</td>' +
+            '<td class="num" style="text-align:right">' + HF.money0(k.setup) + '</td></tr>' +
+          '</table>' +
+        '</div>' +
+        '<div>' +
+          '<b class="small">How it goes together</b>' +
+          '<div class="panel" style="margin-top:6px">' +
+            '<p class="small" style="margin:0">' + U.esc(k.notes) + '</p>' +
+          '</div>' +
+          (HF.galleryFor(k.id) && HF.galleryFor(k.id).caption
+            ? '<div class="tiny faint" style="margin-top:8px">📷 ' +
+              U.esc(HF.galleryFor(k.id).caption) + '</div>' : '') +
+          '<div class="tiny faint" style="margin-top:10px">Crew time: about ' +
+            Math.round(k.setup / 45 * 60) + ' minutes for two people.</div>' +
+        '</div>' +
+      '</div>' +
+    '</section>';
+  }).join('');
+
+  if (location.hash) {
+    var el = document.querySelector(location.hash);
+    if (el) setTimeout(function () { el.scrollIntoView(); }, 60);
+  }
+})();
+</script>
+</body>
+</html>
