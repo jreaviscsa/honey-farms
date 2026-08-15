@@ -8,37 +8,35 @@ marked.
 
 ---
 
-## Three ways to show someone
+## Live site
 
-**1. The artifact links** — private to your account until you turn on sharing.
-Open one on a machine where you're signed in, use the **Share** control on the page,
-then send the resulting link. Without that step other devices get "page not found".
+**https://jreaviscsa.github.io/honey-farms/start.html** — send this to family.
 
-| | |
-|---|---|
-| **Prototype** | https://claude.ai/code/artifact/d2a35034-108f-4710-b0c0-b2fb422abb54 |
-| **Review doc** | https://claude.ai/code/artifact/71c5e0fb-675a-46dc-8788-0a82e7d01a69 |
+Plain static hosting on GitHub Pages. No login, no account, works on any phone.
+`start.html` is a landing page with the two things on it; the site itself is at
+`/index.html` and the write-up at `/review.html`.
 
-**2. Two self-contained files in this folder** — AirDrop, email or message them.
-They open in any browser with no account, no wifi and no setup. This is the path to
-hand to family who don't use Claude.
-
-| File | Size | |
-|---|---|---|
-| `HoneyFarms-Prototype.html` | 3.2 MB | the clickable site |
-| `HoneyFarms-Review.html` | 25 KB | the reading material |
-
-**3. Locally** — `cd web && python3 -m http.server 8080`, then open
-`http://<your-ip>:8080/` from any phone on the same wifi.
-
-The prototype is the whole multi-page site bundled into one self-contained page
-(hash routing, every asset inlined). Rebuild it after any change with:
+The repo is **public** (free GitHub Pages requires it) but carries `noindex` on every
+page plus a `robots.txt`, so it shouldn't turn up in search. To take it down entirely:
 
 ```bash
-python3 build-bundle.py     # writes dist-single-page.html
+gh repo delete jreaviscsa/honey-farms --yes
 ```
 
-Then re-publish that file to the same artifact URL.
+To update after editing anything under `web/`:
+
+```bash
+./deploy.sh
+```
+
+### Also available
+
+Two self-contained files that need no hosting at all — AirDrop or email them:
+`HoneyFarms-Prototype.html` (3.2 MB, the whole site) and `HoneyFarms-Review.html`
+(25 KB, the write-up). And the artifact copies:
+[prototype](https://claude.ai/code/artifact/d2a35034-108f-4710-b0c0-b2fb422abb54) ·
+[write-up](https://claude.ai/code/artifact/71c5e0fb-675a-46dc-8788-0a82e7d01a69)
+(private to James's account unless shared).
 
 ---
 
