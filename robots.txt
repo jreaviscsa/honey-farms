@@ -1,0 +1,4 @@
+# Honey Farms — internal prototype for family review.
+# Not a public site. Please don't index it.
+User-agent: *
+Disallow: /

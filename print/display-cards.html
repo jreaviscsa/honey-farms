@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Display cards — Honey Farms</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/css/app.css">
+<style>
+  @page { size: letter portrait; margin: 0.4in; }
+  body { background: #e8e2d8; }
+  .toolbar { position: sticky; top: 0; z-index: 10; background: var(--ink); color: #fff;
+             padding: 10px 16px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .sheet { width: 7.7in; margin: 18px auto; background: #fff; padding: .3in;
+           box-shadow: var(--shadow-lg); }
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: .22in; }
+
+  .card-cut {
+    border: 1px dashed #c9bda8; border-radius: 10px; padding: 14px;
+    break-inside: avoid; page-break-inside: avoid; min-height: 3.1in;
+    display: flex; flex-direction: column;
+  }
+  .card-cut .top { display: flex; gap: 9px; align-items: center; margin-bottom: 9px; }
+  .card-cut .mark { width: 30px; height: 30px; border-radius: 50%; flex: none;
+    background: radial-gradient(circle at 35% 30%, var(--honey), var(--pumpkin) 70%);
+    display: grid; place-items: center; font-size: 15px; }
+  .card-cut .mark-name { font-family: var(--font-display); font-weight: 600; font-size: 11pt; }
+  .card-cut h3 { font-family: var(--font-display); font-size: 15pt; margin: 0 0 5px; line-height: 1.12; }
+  .card-cut p { font-size: 8.5pt; color: var(--ink-soft); line-height: 1.42; margin: 0 0 9px; }
+  .card-cut .qrrow { margin-top: auto; display: flex; gap: 11px; align-items: center; }
+  .card-cut .qr { border: 0; padding: 0; flex: none; }
+  .card-cut .qrrow div { font-size: 7.8pt; color: var(--ink-faint); line-height: 1.4; }
+  .card-cut .qrrow b { display: block; font-size: 9pt; color: var(--ink); }
+
+  .shopper { background: linear-gradient(160deg, #fff8ee, #fdf1e0); }
+  .reorder { background: #fff; border-color: var(--pumpkin); }
+  .varlist { font-size: 8pt; color: var(--ink-soft); line-height: 1.5; }
+  .varlist b { color: var(--ink); }
+
+  /* On-screen preview only — the fixed 7.7in sheet has to reflow on a phone. */
+  @media screen and (max-width: 820px) {
+    .sheet { width: 100%; padding: 16px; }
+    .cards { grid-template-columns: 1fr; gap: 14px; }
+    .card-cut { min-height: 0; }
+  }
+
+  @media print {
+    body { background: #fff; }
+    .toolbar { display: none; }
+    .sheet { width: auto; margin: 0; padding: 0; box-shadow: none; }
+    .card-cut { border-color: #ddd; }
+  }
+</style>
+</head>
+<body>
+
+<div class="toolbar no-print">
+  <a class="btn btn-sm btn-ghost" href="../displays.html">← Back</a>
+  <button class="btn btn-sm" onclick="window.print()">Print / Save as PDF</button>
+  <label class="tiny" style="color:#c9b6a2;display:flex;gap:6px;align-items:center;margin:0">
+    Site address
+    <input id="base" style="min-height:30px;padding:4px 8px;font-size:.8rem;width:230px"
+           value="https://honeyfarms.example/">
+  </label>
+</div>
+
+<div class="sheet">
+  <h2 class="no-print" style="margin-bottom:4px">Cut-out cards for the display</h2>
+  <p class="no-print small muted" style="margin-bottom:14px">
+    Print on card stock, cut along the dashed lines. The orange-edged cards are for the
+    <b>produce manager</b> (re-order); the cream ones are for <b>shoppers</b>.
+    Fold-mount them on a stake or lean them against a bale.
+  </p>
+  <div class="cards" id="cards"></div>
+</div>
+
+<script src="../assets/js/qr.js"></script>
+<script src="../assets/js/data.js"></script>
+<script src="../assets/js/store.js"></script>
+<script>
+(function () {
+  var U = HF.ui;
+  var baseEl = document.getElementById('base');
+
+  function url(path) { return baseEl.value.trim().replace(/\/?$/, '/') + path; }
+
+  function card(cls, title, body, qrPayload, qrTitle, qrSub) {
+    var id = 'q' + Math.random().toString(36).slice(2, 9);
+    return { html:
+      '<div class="card-cut ' + cls + '">' +
+        '<div class="top"><span class="mark">🎃</span><span class="mark-name">Honey Farms</span></div>' +
+        '<h3>' + title + '</h3>' +
+        body +
+        '<div class="qrrow"><div class="qr" id="' + id + '"></div>' +
+        '<div><b>' + U.esc(qrTitle) + '</b>' + U.esc(qrSub) + '</div></div>' +
+      '</div>', id: id, payload: qrPayload };
+  }
+
+  function render() {
+    var cards = [];
+
+    // 1. Shopper card — variety guide. Marketing that lives inside the store.
+    cards.push(card('shopper', 'Not all pumpkins<br>are the same',
+      '<p>The one you carve, the one you bake and the one you put on the porch are three different pumpkins. Here\'s the short version:</p>' +
+      '<div class="varlist">' +
+        '<b>Carving</b> — big, round, hollow. Thin walls cut easily.<br>' +
+        '<b>Sugar / pie</b> — small and dense. This is the one you actually cook.<br>' +
+        '<b>Cinderella</b> — squat and red-orange. Roasts beautifully.<br>' +
+        '<b>Jarrahdale</b> — blue-grey. Keeps on a porch for months.<br>' +
+        '<b>Knucklehead</b> — warty on purpose. Kids love them.' +
+      '</div>',
+      url('catalog.html'), 'Which one do I want?', 'Guide, carving tips & recipes'));
+
+    // 2. Shopper card — the farm story.
+    cards.push(card('shopper', 'Grown down<br>the road',
+      '<p>Every pumpkin on this display came off a family farm, not a distribution centre. We pick them, we drive them here, and we build this display ourselves — usually before the store opens.</p>' +
+      '<p>If a pumpkin isn\'t right, tell the produce team. We\'ll make it good.</p>',
+      url('index.html'), 'Meet the farm', 'Photos, varieties & our story'));
+
+    // 3. Re-order card — one per account, for the produce manager.
+    HF.accounts.slice(0, 2).forEach(function (a) {
+      var last = HF.store.orders().filter(function (o) { return o.accountId === a.id; }).pop();
+      var q = last ? last.lines.map(function (l) { return l[0] + ':' + l[1]; }).join(',') : '';
+      cards.push(card('reorder', 'Running low?<br>Scan this.',
+        '<p><b>' + U.esc(a.store) + '</b><br>' +
+        'Your store, your usual kit and last order\'s quantities are already filled in. ' +
+        'Change what you need and send — it takes about 30 seconds.</p>' +
+        '<p style="font-size:8pt">Order by <b>noon two days ahead</b> for a guaranteed slot. ' +
+        'Questions: <b>555-0142</b>.</p>',
+        url('order.html?src=card&store=' + a.id + (a.kit ? '&kit=' + a.kit : '') + (q ? '&q=' + q : '')),
+        'Re-order in 30 seconds', a.store));
+    });
+
+    document.getElementById('cards').innerHTML = cards.map(function (c) { return c.html; }).join('');
+    cards.forEach(function (c) { QR.render('#' + c.id, c.payload, { size: 78, margin: 1 }); });
+  }
+
+  baseEl.addEventListener('input', render);
+  render();
+})();
+</script>
+</body>
+</html>

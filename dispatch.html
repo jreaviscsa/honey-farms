@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Dispatch — Honey Farms</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/app.css">
+<style>
+  .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  @media (min-width: 700px) { .stats { grid-template-columns: repeat(4, 1fr); } }
+  .stat { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; }
+  .stat b { display: block; font-size: 1.5rem; font-family: var(--font-display); line-height: 1.1; }
+  .stat span { font-size: .74rem; color: var(--ink-faint); text-transform: uppercase; letter-spacing: .05em; font-weight: 700; }
+
+  .ord { border-left: 4px solid var(--line); }
+  .ord.s-confirmed { border-left-color: var(--sky); }
+  .ord.s-scheduled { border-left-color: var(--sky); }
+  .ord.s-loaded    { border-left-color: var(--honey); }
+  .ord.s-delivered { border-left-color: var(--ok); }
+  .ord.s-invoiced, .ord.s-paid { border-left-color: var(--ok); }
+  .ord.s-draft     { border-left-color: var(--ink-faint); }
+
+  .daybar { display: flex; gap: 6px; overflow-x: auto; padding: 4px 0 8px; -webkit-overflow-scrolling: touch; }
+  .daybar button {
+    flex: none; min-width: 74px; padding: 8px 10px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--paper); cursor: pointer; font: inherit;
+    text-align: center; line-height: 1.25;
+  }
+  .daybar button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .daybar button b { display: block; font-size: .95rem; }
+  .daybar button span { font-size: .68rem; opacity: .75; }
+  .alert { border-left: 4px solid var(--warn); background: #fdf6e7; }
+</style>
+</head>
+<body>
+<header class="appbar" data-appbar></header>
+
+<main class="wrap" style="padding-top:16px;padding-bottom:20px">
+  <div class="spread" style="margin-bottom:6px">
+    <div>
+      <div class="eyebrow">Dispatch board</div>
+      <h1 id="daytitle" style="margin-bottom:0">Today</h1>
+    </div>
+    <a class="btn btn-sm btn-ghost" href="order.html">+ New order</a>
+  </div>
+
+  <div class="daybar" id="daybar"></div>
+
+  <div class="stats" id="stats"></div>
+
+  <div id="alerts" style="margin-top:14px"></div>
+
+  <div class="row" style="margin-top:16px">
+    <a class="btn btn-vine grow" href="route.html" id="route-link">Plan the route →</a>
+    <a class="btn btn-ghost grow" href="driver.html" id="driver-link">Driver sheet</a>
+  </div>
+
+  <h2 style="margin-top:24px">Stops</h2>
+  <div id="orders" class="stack"></div>
+
+  <h2 style="margin-top:26px">Season at a glance</h2>
+  <div class="card" id="season"></div>
+
+  <a class="card" href="stores.html" style="display:block;text-decoration:none;color:inherit;margin-top:26px">
+    <div class="spread">
+      <div>
+        <b>Store list</b>
+        <div class="tiny muted" style="margin-top:3px">Everyone ordering, plus every
+          other grocery store across the delivery area — searchable, with call and map.</div>
+      </div>
+      <span style="font-size:1.3rem">🏪</span>
+    </div>
+  </a>
+</main>
+
+<script src="assets/js/qr.js"></script>
+<script src="assets/js/data.js"></script>
+<script src="assets/js/store.js"></script>
+<script>
+(function () {
+  var U = HF.ui;
+  U.chrome('dispatch');
+
+  var day = U.param('date') || U.today();
+  var focusOrder = U.param('order');
+
+  function days() {
+    var out = [], d = new Date(U.today() + 'T12:00:00');
+    d.setDate(d.getDate() - 2);
+    for (var i = 0; i < 9; i++) {
+      out.push(d.toISOString().slice(0, 10));
+      d.setDate(d.getDate() + 1);
+    }
+    return out;
+  }
+
+  function renderDays() {
+    document.getElementById('daybar').innerHTML = days().map(function (d) {
+      var n = HF.store.ordersFor(d).length;
+      var dt = new Date(d + 'T12:00:00');
+      return '<button data-d="' + d + '" class="' + (d === day ? 'on' : '') + '">' +
+        '<b>' + dt.toLocaleDateString('en-US', { day: 'numeric' }) + '</b>' +
+        '<span>' + dt.toLocaleDateString('en-US', { weekday: 'short' }) + (n ? ' · ' + n : '') + '</span></button>';
+    }).join('');
+    document.querySelectorAll('#daybar button').forEach(function (b) {
+      b.addEventListener('click', function () { day = b.getAttribute('data-d'); renderAll(); });
+    });
+  }
+
+  function renderAll() {
+    renderDays();
+    var orders = HF.store.ordersFor(day);
+    document.getElementById('daytitle').textContent = U.fmtDate(day);
+    document.getElementById('route-link').href = 'route.html?date=' + day;
+    document.getElementById('driver-link').href = 'driver.html?date=' + day;
+
+    var bins = 0, revenue = 0, weight = 0;
+    orders.forEach(function (o) {
+      var t = HF.orderTotals(o.lines);
+      var k = HF.kit(o.kit);
+      bins += t.bins; weight += t.weight;
+      revenue += t.total + (k ? k.setup : 0);
+    });
+
+    document.getElementById('stats').innerHTML =
+      '<div class="stat"><b>' + orders.length + '</b><span>Stops</span></div>' +
+      '<div class="stat"><b>' + bins + '</b><span>Bins</span></div>' +
+      '<div class="stat"><b>' + Math.round(weight / 100) / 10 + 'k</b><span>Pounds</span></div>' +
+      '<div class="stat"><b>' + HF.money0(revenue) + '</b><span>Value</span></div>';
+
+    /* Alerts: the things that lose money if nobody notices them. */
+    var alerts = [];
+    var truck = HF.trucks[0];
+    if (bins > truck.binCap) {
+      alerts.push(['⚖️', 'Over truck capacity', bins + ' bins vs ' + truck.binCap +
+        ' on the ' + truck.name + '. The route planner will split this into two trips.']);
+    }
+    orders.filter(function (o) { return o.status === 'draft'; }).forEach(function (o) {
+      var a = HF.account(o.accountId);
+      alerts.push(['📝', 'Draft not confirmed', o.id + ' for ' + a.store +
+        ' is still a draft — it will not be picked or loaded.']);
+    });
+    // Unpaid invoices, computed from the order book rather than asserted about
+    // anyone. Never put an invented claim about a real business in here.
+    var owed = HF.store.orders().filter(function (o) { return o.status === 'invoiced'; });
+    if (owed.length) {
+      var total = owed.reduce(function (sum, o) {
+        var t = HF.orderTotals(o.lines), k = HF.kit(o.kit);
+        return sum + t.total + (k ? k.setup : 0);
+      }, 0);
+      alerts.push(['💳', 'Invoiced, not yet paid',
+        owed.length + ' order' + (owed.length === 1 ? '' : 's') + ' out for ' +
+        HF.money0(total) + '. Terms are net 15 from delivery.']);
+    }
+    document.getElementById('alerts').innerHTML = alerts.map(function (x) {
+      return '<div class="card card-tight alert" style="margin-bottom:8px">' +
+        '<div class="row" style="flex-wrap:nowrap;align-items:flex-start;gap:10px">' +
+        '<span style="font-size:1.15rem">' + x[0] + '</span><div>' +
+        '<b class="small">' + U.esc(x[1]) + '</b>' +
+        '<div class="tiny muted">' + U.esc(x[2]) + '</div></div></div></div>';
+    }).join('');
+
+    /* Stop cards */
+    var box = document.getElementById('orders');
+    if (!orders.length) {
+      box.innerHTML = '<div class="empty"><span class="ico">🌾</span>Nothing scheduled for ' +
+        U.esc(U.fmtDate(day)) + '.<br><a href="order.html">Add an order</a></div>';
+      return;
+    }
+
+    box.innerHTML = orders.map(function (o) {
+      var a = HF.account(o.accountId);
+      var t = HF.orderTotals(o.lines);
+      var k = HF.kit(o.kit);
+      var pod = HF.store.pod(o.id);
+      var hot = focusOrder === o.id;
+      return '<div class="card ord s-' + o.status + '"' + (hot ? ' style="outline:3px solid var(--honey-soft)"' : '') + ' id="o-' + o.id + '">' +
+        '<div class="spread">' +
+          '<div class="grow">' +
+            '<b>' + U.esc(a ? a.store : o.accountId) + '</b>' +
+            '<div class="tiny faint">' + U.esc(o.id) + ' · ' + U.esc(a ? a.contact : '') +
+              ' · receiving ' + U.esc(a ? a.window[0] + '–' + a.window[1] : '') + '</div>' +
+          '</div>' +
+          U.statusPill(o.status) +
+        '</div>' +
+        '<div class="row small muted" style="margin-top:9px;gap:14px">' +
+          '<span>' + t.bins + ' bins</span>' +
+          '<span>' + HF.money0(t.total + (k ? k.setup : 0)) + '</span>' +
+          (k ? '<span class="pill">' + U.esc(k.name) + '</span>' : '') +
+        '</div>' +
+        (a && a.notes ? '<div class="tiny faint" style="margin-top:8px">📍 ' + U.esc(a.notes) + '</div>' : '') +
+        (pod ? '<div class="tiny" style="margin-top:8px;color:var(--ok)">✓ Delivered ' + U.esc(pod.at) +
+               (pod.signedBy ? ' · signed ' + U.esc(pod.signedBy) : '') + '</div>' : '') +
+        '<div class="row" style="margin-top:12px">' +
+          '<select data-status="' + o.id + '" style="max-width:170px">' +
+            HF.statuses.map(function (s) {
+              return '<option value="' + s.id + '"' + (s.id === o.status ? ' selected' : '') + '>' + s.label + '</option>';
+            }).join('') +
+          '</select>' +
+          '<a class="btn btn-sm btn-ghost" href="tel:' + U.esc(a ? a.phone : '') + '">Call</a>' +
+          '<a class="btn btn-sm btn-ghost" href="driver.html?date=' + day + '&stop=' + o.id + '">Open stop</a>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+
+    box.querySelectorAll('[data-status]').forEach(function (sel) {
+      sel.addEventListener('change', function () {
+        HF.store.setStatus(sel.getAttribute('data-status'), sel.value);
+        U.toast('Marked ' + HF.status(sel.value).label);
+        renderAll();
+      });
+    });
+
+    if (focusOrder) {
+      var el = document.getElementById('o-' + focusOrder);
+      if (el) el.scrollIntoView({ block: 'center' });
+      focusOrder = null;
+    }
+  }
+
+  /* Season roll-up across every order in the book. */
+  function renderSeason() {
+    var all = HF.store.orders();
+    var byAccount = {};
+    var revenue = 0, bins = 0;
+    all.forEach(function (o) {
+      var t = HF.orderTotals(o.lines);
+      var k = HF.kit(o.kit);
+      var v = t.total + (k ? k.setup : 0);
+      revenue += v; bins += t.bins;
+      byAccount[o.accountId] = (byAccount[o.accountId] || 0) + v;
+    });
+    var rank = Object.keys(byAccount).map(function (id) {
+      return { a: HF.account(id), v: byAccount[id] };
+    }).sort(function (x, y) { return y.v - x.v; });
+
+    var noOrder = HF.accounts.filter(function (a) { return !byAccount[a.id]; });
+
+    document.getElementById('season').innerHTML =
+      '<div class="row" style="gap:22px;margin-bottom:12px">' +
+        '<div><b style="font-size:1.3rem">' + HF.money0(revenue) + '</b><div class="tiny faint">booked</div></div>' +
+        '<div><b style="font-size:1.3rem">' + bins + '</b><div class="tiny faint">bins</div></div>' +
+        '<div><b style="font-size:1.3rem">' + rank.length + '/' + HF.accounts.length + '</b><div class="tiny faint">accounts ordering</div></div>' +
+      '</div>' +
+      '<div class="table-scroll"><table class="data"><thead><tr><th>Account</th><th class="num">Booked</th><th>Tier</th></tr></thead><tbody>' +
+      rank.map(function (r) {
+        return '<tr><td>' + U.esc(r.a ? r.a.store : '—') + '</td>' +
+          '<td class="num">' + HF.money0(r.v) + '</td>' +
+          '<td><span class="pill">' + U.esc(r.a ? r.a.tier : '') + '</span></td></tr>';
+      }).join('') + '</tbody></table></div>' +
+      (noOrder.length ?
+        '<div class="panel" style="margin-top:12px"><b class="small">Nobody has ordered from these yet</b>' +
+        '<div class="tiny muted" style="margin-top:5px">' +
+        noOrder.map(function (a) { return U.esc(a.store); }).join(' · ') +
+        '</div><div class="tiny faint" style="margin-top:6px">These are the calls to make this week.</div></div>' : '');
+  }
+
+  renderAll();
+  renderSeason();
+  document.addEventListener('hf:changed', renderSeason);
+})();
+</script>
+</body>
+</html>

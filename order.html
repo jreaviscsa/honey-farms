@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Place an order — Honey Farms</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/app.css">
+<style>
+  .kitpick { display: grid; gap: 10px; }
+  @media (min-width: 640px) { .kitpick { grid-template-columns: 1fr 1fr; } }
+  .kitopt {
+    display: flex; gap: 11px; align-items: flex-start; padding: 12px;
+    border: 2px solid var(--line); border-radius: var(--radius); cursor: pointer; background: var(--paper);
+  }
+  .kitopt input { margin-top: 3px; width: 20px; height: 20px; min-height: 0; flex: none; }
+  .kitopt.on { border-color: var(--pumpkin); background: #fff7f2; }
+  .kitopt b { display: block; }
+
+  .line { display: flex; gap: 12px; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--line); }
+  .line:last-child { border-bottom: 0; }
+  .line .info { flex: 1; min-width: 0; }
+  .line .info b { display: block; font-size: .95rem; }
+
+  .summary { position: sticky; bottom: 78px; z-index: 20; }
+  .sumrow { display: flex; justify-content: space-between; padding: 3px 0; font-size: .9rem; }
+  .sumrow.total { font-size: 1.15rem; font-weight: 700; border-top: 1px solid var(--line); margin-top: 7px; padding-top: 9px; }
+  .fitbar { height: 8px; border-radius: 99px; background: var(--cream-2); overflow: hidden; margin-top: 6px; }
+  .fitbar i { display: block; height: 100%; background: var(--vine); transition: width .25s ease; }
+  .fitbar i.over { background: var(--stop); }
+  .cat-head { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-faint); font-weight: 700; margin: 16px 0 2px; }
+</style>
+</head>
+<body>
+<header class="appbar" data-appbar></header>
+
+<main class="wrap" style="padding-top:18px;padding-bottom:24px">
+
+  <div id="form-view">
+    <div class="eyebrow">Wholesale order</div>
+    <h1 style="margin-bottom:.2em">Order for delivery</h1>
+    <p class="muted small" id="prefill-note">Takes about a minute. Change anything you like before you send.</p>
+
+    <div class="card stack" style="margin-top:16px">
+      <div class="field">
+        <label for="store">Store</label>
+        <select id="store"></select>
+        <div class="hint" id="store-hint"></div>
+      </div>
+      <div class="field">
+        <label for="date">Delivery day</label>
+        <select id="date"></select>
+        <div class="hint">We deliver into your receiving window, not ours.</div>
+      </div>
+      <div class="field">
+        <label for="po">Your PO / reference <span class="faint">(optional)</span></label>
+        <input type="text" id="po" placeholder="e.g. PM-88213" autocomplete="off">
+      </div>
+    </div>
+
+    <h2 style="margin-top:26px">Start from a display kit</h2>
+    <p class="muted small">Each kit is a fixed bill of materials — pick one and we'll bring
+      everything it needs, then build it. You can adjust quantities after.</p>
+    <div class="kitpick" id="kits"></div>
+
+    <h2 style="margin-top:26px">What's going on the truck</h2>
+    <div class="card card-tight" id="lines"></div>
+
+    <div class="card summary" style="margin-top:16px" id="summary"></div>
+
+    <button class="btn btn-lg btn-block" style="margin-top:14px" id="submit">Send this order</button>
+    <p class="tiny faint center" style="margin-top:10px">
+      Nothing is charged now. We confirm by text with the exact bin count and price.
+    </p>
+  </div>
+
+  <div id="done-view" class="hide"></div>
+</main>
+
+<script src="assets/js/qr.js"></script>
+<script src="assets/js/data.js"></script>
+<script src="assets/js/store.js"></script>
+<script src="assets/js/chat.js"></script>
+<script>
+(function () {
+  var U = HF.ui;
+  U.chrome('order');
+
+  var state = {
+    accountId: U.param('store') || HF.accounts[0].id,
+    date: U.param('date') || '',
+    kit: U.param('kit') || '',
+    po: U.param('po') || '',
+    qty: {}   // sku -> qty
+  };
+
+  /* ---- Delivery day options: the next 14 weekday mornings in season -------- */
+  function dateOptions() {
+    var out = [], d = new Date(U.today() + 'T12:00:00');
+    d.setDate(d.getDate() + 1);
+    for (var i = 0; out.length < 12 && i < 25; i++) {
+      var day = d.getDay();
+      if (day !== 0) out.push(d.toISOString().slice(0, 10)); // no Sundays
+      d.setDate(d.getDate() + 1);
+    }
+    return out;
+  }
+
+  /* ---- Prefill from a scanned card ---------------------------------------- */
+  // A shelf-tag QR carries store + kit + last quantities, so scanning it lands
+  // the buyer on a form that is already 90% filled in. That is the whole point:
+  // the fastest re-order is the one you only have to correct.
+  (function prefill() {
+    var q = U.param('q');
+    if (q) {
+      q.split(',').forEach(function (pair) {
+        var kv = pair.split(':');
+        if (kv.length === 2 && HF.product(kv[0])) state.qty[kv[0]] = Math.max(0, parseInt(kv[1], 10) || 0);
+      });
+    }
+    if (!Object.keys(state.qty).length && state.kit) {
+      HF.kitLines(state.kit).forEach(function (l) { state.qty[l[0]] = l[1]; });
+    }
+    if (U.param('src')) {
+      document.getElementById('prefill-note').innerHTML =
+        '<span class="pill pill-ok">Scanned</span> We filled this in from your display card — change anything you need.';
+    }
+  })();
+
+  /* ---- Render ------------------------------------------------------------- */
+  var elStore = document.getElementById('store');
+  var elDate = document.getElementById('date');
+  var elPo = document.getElementById('po');
+
+  elStore.innerHTML = HF.accounts.map(function (a) {
+    return '<option value="' + a.id + '">' + U.esc(a.store) + '</option>';
+  }).join('');
+  elStore.value = state.accountId;
+
+  var dates = dateOptions();
+  if (state.date && dates.indexOf(state.date) < 0) dates.unshift(state.date);
+  elDate.innerHTML = dates.map(function (d) {
+    return '<option value="' + d + '">' + U.esc(U.fmtDate(d)) + '</option>';
+  }).join('');
+  elDate.value = state.date || dates[0];
+  state.date = elDate.value;
+  elPo.value = state.po;
+
+  function storeHint() {
+    var a = HF.account(elStore.value);
+    document.getElementById('store-hint').textContent = a
+      ? 'Receiving ' + a.window[0] + '–' + a.window[1] + ' · ' + a.dock
+      : '';
+  }
+
+  function renderKits() {
+    document.getElementById('kits').innerHTML = HF.kits.map(function (k) {
+      var t = HF.orderTotals(k.lines);
+      var on = state.kit === k.id;
+      return '<label class="kitopt' + (on ? ' on' : '') + '" data-kit="' + k.id + '">' +
+        '<input type="radio" name="kit" value="' + k.id + '"' + (on ? ' checked' : '') + '>' +
+        '<span><b>' + U.esc(k.name) + '</b>' +
+        '<span class="tiny faint">' + U.esc(k.footprint) + '</span><br>' +
+        '<span class="pill pill-honey" style="margin-top:5px">' + HF.money0(t.total + k.setup) + ' installed</span>' +
+        '</span></label>';
+    }).join('') +
+    '<label class="kitopt' + (state.kit ? '' : ' on') + '" data-kit="">' +
+      '<input type="radio" name="kit" value=""' + (state.kit ? '' : ' checked') + '>' +
+      '<span><b>Build my own</b><span class="tiny faint">Just the product, no display build</span></span></label>';
+
+    document.querySelectorAll('.kitopt').forEach(function (l) {
+      l.addEventListener('change', function () {
+        state.kit = l.getAttribute('data-kit');
+        state.qty = {};
+        if (state.kit) HF.kitLines(state.kit).forEach(function (x) { state.qty[x[0]] = x[1]; });
+        renderKits(); renderLines(); renderSummary();
+      });
+    });
+  }
+
+  var CATS = [
+    ['carving', 'Carving pumpkins'], ['specialty', 'Specialty & heirloom'],
+    ['culinary', 'Pie & culinary'], ['mini', 'Minis & gourds'], ['trim', 'Bales, stalks & trim']
+  ];
+
+  function renderLines() {
+    var html = '';
+    CATS.forEach(function (c) {
+      var items = HF.products.filter(function (p) { return p.cat === c[0]; });
+      if (!items.length) return;
+      html += '<div class="cat-head">' + U.esc(c[1]) + '</div>';
+      items.forEach(function (p) {
+        var q = state.qty[p.sku] || 0;
+        html += '<div class="line">' +
+          '<div class="info"><b>' + U.esc(p.name) + '</b>' +
+          '<span class="tiny faint">' + HF.money0(p.price) + ' / ' + U.esc(p.unit) +
+          ' · ~' + p.pieces + ' pcs</span></div>' +
+          '<div class="stepper">' +
+            '<button type="button" aria-label="Fewer ' + U.esc(p.name) + '" data-dec="' + p.sku + '">−</button>' +
+            '<input type="number" inputmode="numeric" min="0" value="' + q + '" data-qty="' + p.sku + '" aria-label="Quantity of ' + U.esc(p.name) + '">' +
+            '<button type="button" aria-label="More ' + U.esc(p.name) + '" data-inc="' + p.sku + '">+</button>' +
+          '</div></div>';
+      });
+    });
+    var box = document.getElementById('lines');
+    box.innerHTML = html;
+
+    box.querySelectorAll('[data-inc]').forEach(function (b) {
+      b.addEventListener('click', function () { bump(b.getAttribute('data-inc'), 1); });
+    });
+    box.querySelectorAll('[data-dec]').forEach(function (b) {
+      b.addEventListener('click', function () { bump(b.getAttribute('data-dec'), -1); });
+    });
+    box.querySelectorAll('[data-qty]').forEach(function (i) {
+      i.addEventListener('input', function () {
+        var v = Math.max(0, parseInt(i.value, 10) || 0);
+        state.qty[i.getAttribute('data-qty')] = v;
+        renderSummary();
+      });
+    });
+  }
+
+  function bump(sku, d) {
+    var v = Math.max(0, (state.qty[sku] || 0) + d);
+    state.qty[sku] = v;
+    var input = document.querySelector('[data-qty="' + sku + '"]');
+    if (input) input.value = v;
+    renderSummary();
+  }
+
+  function currentLines() {
+    return Object.keys(state.qty)
+      .filter(function (s) { return state.qty[s] > 0; })
+      .map(function (s) { return [s, state.qty[s]]; });
+  }
+
+  function renderSummary() {
+    var lines = currentLines();
+    var t = HF.orderTotals(lines);
+    var kit = HF.kit(state.kit);
+    var setup = kit ? kit.setup : 0;
+    var truck = HF.trucks[0];
+    var fitPct = Math.min(100, Math.round(t.bins / truck.binCap * 100));
+    var over = t.bins > truck.binCap;
+
+    var next = HF.priceBreaks.find(function (b) { return t.bins < b.minBins; });
+
+    document.getElementById('summary').innerHTML =
+      (lines.length ? '' : '<p class="muted small center" style="margin:0">Nothing added yet — pick a kit above or add quantities.</p>') +
+      (lines.length ?
+        '<div class="sumrow"><span>' + t.bins + ' bins · ~' + t.pieces.toLocaleString() + ' pieces · ' + Math.round(t.weight).toLocaleString() + ' lb</span></div>' +
+        '<div class="sumrow"><span>Product</span><span>' + HF.money(t.subtotal) + '</span></div>' +
+        (t.discount > 0 ? '<div class="sumrow" style="color:var(--ok)"><span>' + U.esc(t.brk.label) + '</span><span>−' + HF.money(t.discount) + '</span></div>' : '') +
+        (setup ? '<div class="sumrow"><span>Display build — ' + U.esc(kit.name) + '</span><span>' + HF.money(setup) + '</span></div>' : '') +
+        '<div class="sumrow total"><span>Total</span><span>' + HF.money(t.total + setup) + '</span></div>' +
+        (next ? '<div class="tiny faint" style="margin-top:7px">Add ' + (next.minBins - t.bins) + ' more bins for ' + Math.round(next.discount * 100) + '% off.</div>' : '') +
+        '<div class="tiny ' + (over ? 'nowrap' : 'faint') + '" style="margin-top:9px;color:' + (over ? 'var(--stop)' : '') + '">' +
+          (over ? '⚠ Over one ' + U.esc(truck.name) + ' — we\'ll split this across two trips.'
+                : 'Fits ' + U.esc(truck.name) + ' (' + t.bins + '/' + truck.binCap + ' bins)') +
+        '</div><div class="fitbar"><i class="' + (over ? 'over' : '') + '" style="width:' + fitPct + '%"></i></div>'
+      : '');
+  }
+
+  elStore.addEventListener('change', function () { state.accountId = elStore.value; storeHint(); });
+  elDate.addEventListener('change', function () { state.date = elDate.value; });
+  elPo.addEventListener('input', function () { state.po = elPo.value; });
+
+  document.getElementById('submit').addEventListener('click', function () {
+    var lines = currentLines();
+    if (!lines.length) { U.toast('Add at least one item first'); return; }
+
+    var order = {
+      id: HF.store.nextOrderId(),
+      accountId: state.accountId,
+      date: state.date,
+      status: 'confirmed',
+      kit: state.kit,
+      lines: lines,
+      po: state.po
+    };
+    HF.store.upsertOrder(order);
+    showDone(order);
+  });
+
+  function showDone(order) {
+    var a = HF.account(order.accountId);
+    var t = HF.orderTotals(order.lines);
+    var kit = HF.kit(order.kit);
+    var setup = kit ? kit.setup : 0;
+
+    document.getElementById('form-view').classList.add('hide');
+    var v = document.getElementById('done-view');
+    v.classList.remove('hide');
+    v.innerHTML =
+      '<div class="card center" style="margin-top:20px">' +
+        '<div style="font-size:2.6rem;line-height:1">🎃</div>' +
+        '<h1 style="margin:.3em 0 .15em">Order in.</h1>' +
+        '<p class="muted">We\'ll text ' + U.esc(a.contact) + ' at ' + U.esc(a.store) + ' to confirm.</p>' +
+        '<div class="panel" style="text-align:left;margin-top:14px">' +
+          '<div class="spread"><b>' + U.esc(order.id) + '</b>' + U.statusPill(order.status) + '</div>' +
+          '<div class="small muted" style="margin-top:6px">' +
+            U.esc(U.fmtDate(order.date)) + ' · arriving in your ' + a.window[0] + '–' + a.window[1] + ' window<br>' +
+            t.bins + ' bins · ' + HF.money(t.total + setup) + ' total' +
+            (kit ? '<br>' + U.esc(kit.name) + ' display built on arrival' : '') +
+            (order.po ? '<br>PO ' + U.esc(order.po) : '') +
+          '</div>' +
+        '</div>' +
+        '<div style="margin-top:16px">' +
+          '<div class="qr" id="qr-done"></div>' +
+          '<div class="tiny faint" style="margin-top:8px">Scan or screenshot to check status later</div>' +
+        '</div>' +
+        '<div class="row" style="justify-content:center;margin-top:18px">' +
+          '<a class="btn btn-ghost" href="order.html">Place another</a>' +
+          '<a class="btn" href="dispatch.html">See the board</a>' +
+        '</div>' +
+      '</div>';
+
+    QR.render('#qr-done', location.origin + location.pathname.replace(/order\.html$/, '') +
+      'dispatch.html?order=' + order.id, { size: 148, margin: 2 });
+    window.scrollTo(0, 0);
+  }
+
+  storeHint(); renderKits(); renderLines(); renderSummary();
+})();
+</script>
+</body>
+</html>

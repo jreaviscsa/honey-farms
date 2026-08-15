@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Driver sheet — Honey Farms</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/app.css">
+<style>
+  .progress { display: flex; gap: 4px; margin: 12px 0 16px; }
+  .progress i { flex: 1; height: 6px; border-radius: 99px; background: var(--cream-2); }
+  .progress i.done { background: var(--ok); }
+  .progress i.now { background: var(--honey); }
+
+  .bigstop { border-top: 5px solid var(--pumpkin); }
+  .bigstop h2 { font-size: 1.35rem; margin-bottom: .1em; }
+  .meta { display: grid; gap: 8px; margin: 12px 0; }
+  .meta div { display: flex; gap: 10px; font-size: .9rem; }
+  .meta b { flex: none; width: 82px; color: var(--ink-faint); font-weight: 700; font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; padding-top: 2px; }
+
+  .pick { border-collapse: collapse; width: 100%; }
+  .pick td { padding: 10px 6px; border-bottom: 1px solid var(--line); }
+  .pick tr:last-child td { border-bottom: 0; }
+  .pick .q { font-weight: 700; font-size: 1.05rem; width: 54px; }
+  .pick .chk { width: 34px; }
+  .pick input[type=checkbox] { width: 26px; height: 26px; min-height: 0; }
+  .pick tr.got td { opacity: .45; text-decoration: line-through; }
+
+  .callout { background: var(--honey-soft); border-radius: var(--radius); padding: 11px 13px; font-size: .875rem; color: #6b4a08; }
+  .actions { position: sticky; bottom: 86px; z-index: 20; display: grid; gap: 8px; }
+  .stoplist a { display: flex; gap: 10px; align-items: center; padding: 12px; text-decoration: none; color: inherit; border-bottom: 1px solid var(--line); }
+  .stoplist a:last-child { border-bottom: 0; }
+  .stoplist .n { width: 28px; height: 28px; border-radius: 50%; background: var(--cream-2); display: grid; place-items: center; font-weight: 700; font-size: .8rem; flex: none; }
+  .stoplist a.done .n { background: var(--vine-soft); color: var(--ok); }
+</style>
+</head>
+<body>
+<header class="appbar" data-appbar></header>
+<main class="wrap" style="padding-top:14px;padding-bottom:20px" id="app"></main>
+
+<script src="assets/js/qr.js"></script>
+<script src="assets/js/data.js"></script>
+<script src="assets/js/store.js"></script>
+<script src="assets/js/route.js"></script>
+<script>
+(function () {
+  var U = HF.ui, R = HFRoute;
+  U.chrome('driver');
+
+  var day = U.param('date') || U.today();
+  var stopId = U.param('stop');
+
+  function sequence() {
+    // Reuse the optimiser so the driver sheet and the route planner never
+    // disagree about what order the day happens in.
+    var orders = HF.store.ordersFor(day).filter(function (o) { return o.status !== 'draft'; });
+    if (!orders.length) return [];
+    var stops = orders.map(function (o) {
+      var a = HF.account(o.accountId);
+      var t = HF.orderTotals(o.lines);
+      return { id: o.id, label: a.store, lat: a.lat, lng: a.lng,
+               openMin: U.parseTime(a.window[0]), closeMin: U.parseTime(a.window[1]),
+               serviceMin: a.unloadMin, bins: t.bins, weight: t.weight };
+    });
+    var truck = HF.trucks.find(function (t) { return t.id === (HF.store.pref('truck') || 'T-1'); }) || HF.trucks[0];
+    // Same origin the route planner used, or the day's stops come out in a
+    // different order here than on the plan the office looked at.
+    var origin = HF.origin(HF.store.pref('origin'));
+    var res = R.plan({ depot: origin, stops: stops, truck: truck,
+                       startMin: HF.store.pref('startMin') || (5 * 60 + 45) });
+    var flat = [];
+    res.trips.forEach(function (tr) {
+      tr.stops.forEach(function (s) { flat.push({ orderId: s.stop.id, arrive: s.arrive, trip: tr.index }); });
+    });
+    return flat;
+  }
+
+  function isDone(orderId) {
+    var o = HF.store.order(orderId);
+    return o && ['delivered', 'invoiced', 'paid'].indexOf(o.status) >= 0;
+  }
+
+  function render() {
+    var seq = sequence();
+    var app = document.getElementById('app');
+
+    if (!seq.length) {
+      app.innerHTML = '<div class="empty"><span class="ico">🚚</span>No stops for ' +
+        U.esc(U.fmtDate(day)) + '.<br><a href="dispatch.html">Back to dispatch</a></div>';
+      return;
+    }
+
+    if (!stopId) {
+      var nextUp = seq.find(function (s) { return !isDone(s.orderId); });
+      app.innerHTML = renderOverview(seq, nextUp);
+      wireOverview();
+      return;
+    }
+
+    app.innerHTML = renderStop(seq);
+    wireStop();
+  }
+
+  function renderOverview(seq, nextUp) {
+    var doneCount = seq.filter(function (s) { return isDone(s.orderId); }).length;
+    var totalBins = 0, totalLb = 0;
+    var pickAll = {};
+    seq.forEach(function (s) {
+      var o = HF.store.order(s.orderId);
+      var t = HF.orderTotals(o.lines);
+      totalBins += t.bins; totalLb += t.weight;
+      o.lines.forEach(function (l) { pickAll[l[0]] = (pickAll[l[0]] || 0) + l[1]; });
+    });
+
+    return '<div class="eyebrow">Run sheet</div>' +
+      '<h1 style="margin-bottom:.1em">' + U.esc(U.fmtDate(day)) + '</h1>' +
+      '<p class="muted small">' + seq.length + ' stops · ' + totalBins + ' bins · ' +
+        Math.round(totalLb).toLocaleString() + ' lb</p>' +
+      '<div class="progress">' + seq.map(function (s) {
+        return '<i class="' + (isDone(s.orderId) ? 'done' : (nextUp && s.orderId === nextUp.orderId ? 'now' : '')) + '"></i>';
+      }).join('') + '</div>' +
+      '<div class="small muted" style="margin-bottom:14px">' + doneCount + ' of ' + seq.length + ' delivered</div>' +
+
+      (nextUp ? '<a class="btn btn-lg btn-block" href="driver.html?date=' + day + '&stop=' + nextUp.orderId + '">' +
+        'Start next stop — ' + U.esc(HF.account(HF.store.order(nextUp.orderId).accountId).store) + '</a>' :
+        '<div class="card center" style="background:var(--vine-soft);border-color:#c9dcc0">' +
+        '<div style="font-size:2rem">✅</div><b>Run complete.</b>' +
+        '<div class="small muted">Every stop delivered. Head home.</div></div>') +
+
+      '<h2 style="margin-top:22px">Load out</h2>' +
+      '<div class="card card-tight">' +
+        '<p class="tiny faint" style="margin:4px 6px 8px">Everything for the whole day. Check it off as it goes on the truck.</p>' +
+        '<table class="pick">' + Object.keys(pickAll).map(function (sku) {
+          var p = HF.product(sku);
+          return '<tr data-load="' + sku + '"><td class="chk"><input type="checkbox"></td>' +
+            '<td class="q">' + pickAll[sku] + '</td>' +
+            '<td>' + U.esc(p.name) + '<div class="tiny faint">' + U.esc(p.unit) + '</div></td></tr>';
+        }).join('') + '</table></div>' +
+
+      '<h2 style="margin-top:22px">All stops</h2>' +
+      '<div class="card card-flush stoplist">' + seq.map(function (s, i) {
+        var o = HF.store.order(s.orderId);
+        var a = HF.account(o.accountId);
+        var done = isDone(s.orderId);
+        return '<a class="' + (done ? 'done' : '') + '" href="driver.html?date=' + day + '&stop=' + s.orderId + '">' +
+          '<span class="n">' + (done ? '✓' : i + 1) + '</span>' +
+          '<span class="grow"><b>' + U.esc(a.store) + '</b>' +
+          '<span class="tiny faint" style="display:block">' + R.fmtClock(s.arrive) + ' · ' +
+            U.esc(o.id) + (s.trip > 1 ? ' · trip ' + s.trip : '') + '</span></span>' +
+          U.statusPill(o.status) + '</a>';
+      }).join('') + '</div>';
+  }
+
+  function wireOverview() {
+    document.querySelectorAll('[data-load] input').forEach(function (c) {
+      c.addEventListener('change', function () {
+        c.closest('tr').classList.toggle('got', c.checked);
+      });
+    });
+  }
+
+  function renderStop(seq) {
+    var o = HF.store.order(stopId);
+    if (!o) return '<div class="empty">Stop not found. <a href="driver.html?date=' + day + '">Back to the run</a></div>';
+    var a = HF.account(o.accountId);
+    var kit = HF.kit(o.kit);
+    var t = HF.orderTotals(o.lines);
+    var pod = HF.store.pod(o.id);
+    var pos = seq.findIndex(function (s) { return s.orderId === o.id; });
+    var eta = pos >= 0 ? seq[pos].arrive : null;
+    var next = seq.slice(pos + 1).find(function (s) { return !isDone(s.orderId); });
+
+    return '<a class="btn btn-sm btn-quiet" href="driver.html?date=' + day + '" style="padding-left:0">← Whole run</a>' +
+      '<div class="card bigstop" style="margin-top:8px">' +
+        '<div class="spread"><span class="pill">Stop ' + (pos + 1) + ' of ' + seq.length + '</span>' +
+          U.statusPill(o.status) + '</div>' +
+        '<h2 style="margin-top:10px">' + U.esc(a.store) + '</h2>' +
+        '<div class="tiny faint">' + U.esc(o.id) + (o.po ? ' · PO ' + U.esc(o.po) : '') + '</div>' +
+
+        '<div class="meta">' +
+          '<div><b>ETA</b><span>' + (eta != null ? R.fmtClock(eta) : '—') +
+            ' · window ' + U.esc(a.window[0]) + '–' + U.esc(a.window[1]) + '</span></div>' +
+          '<div><b>Ask for</b><span>' + U.esc(a.contact) + ' · <a href="tel:' + U.esc(a.phone) + '">' + U.esc(a.phone) + '</a></span></div>' +
+          '<div><b>Door</b><span>' + U.esc(a.dock) + '</span></div>' +
+          (kit ? '<div><b>Build</b><span>' + U.esc(kit.name) + ' — ' + U.esc(kit.footprint) + '</span></div>' : '') +
+        '</div>' +
+
+        (a.notes ? '<div class="callout">📍 ' + U.esc(a.notes) + '</div>' : '') +
+
+        '<div class="row" style="margin-top:12px">' +
+          '<a class="btn btn-sm" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' +
+            a.lat + ',' + a.lng + '&travelmode=driving">Navigate</a>' +
+          '<a class="btn btn-sm btn-ghost" href="tel:' + U.esc(a.phone) + '">Call ' + U.esc(a.contact.split(' ')[0]) + '</a>' +
+        '</div>' +
+      '</div>' +
+
+      '<h2 style="margin-top:20px">Off the truck</h2>' +
+      '<div class="card card-tight"><table class="pick">' +
+        o.lines.map(function (l) {
+          var p = HF.product(l[0]);
+          return '<tr data-drop="' + l[0] + '"><td class="chk"><input type="checkbox"></td>' +
+            '<td class="q">' + l[1] + '</td>' +
+            '<td>' + U.esc(p.name) + '<div class="tiny faint">' + U.esc(p.unit) + ' · ~' + (p.pieces * l[1]) + ' pcs</div></td></tr>';
+        }).join('') +
+      '</table></div>' +
+      '<div class="tiny faint" style="margin-top:6px">' + t.bins + ' bins · ' + Math.round(t.weight).toLocaleString() + ' lb · ' + HF.money0(t.total + (kit ? kit.setup : 0)) + '</div>' +
+
+      (kit ? '<h2 style="margin-top:20px">Build notes</h2>' +
+        '<div class="card"><p class="small" style="margin:0 0 8px">' + U.esc(kit.blurb) + '</p>' +
+        '<div class="callout">' + U.esc(kit.notes) + '</div>' +
+        '<a class="btn btn-sm btn-ghost" style="margin-top:10px" href="displays.html#' + kit.id + '">See the build guide</a></div>' : '') +
+
+      '<h2 style="margin-top:20px">Proof of delivery</h2>' +
+      '<div class="card stack">' +
+        '<div class="field" style="margin:0">' +
+          '<label for="pod-photo">Display photo</label>' +
+          '<input type="file" accept="image/*" capture="environment" id="pod-photo" style="padding:10px">' +
+          '<div class="hint">One wide shot of the finished display. This is what we text the buyer.</div>' +
+          '<div id="pod-preview" style="margin-top:10px"></div>' +
+        '</div>' +
+        '<div class="field" style="margin:0"><label for="pod-by">Received by</label>' +
+          '<input type="text" id="pod-by" placeholder="Name of whoever signed" value="' + U.esc(pod ? pod.signedBy : a.contact) + '"></div>' +
+        '<div class="field" style="margin:0"><label for="pod-issues">Anything wrong? <span class="faint">(optional)</span></label>' +
+          '<textarea id="pod-issues" placeholder="Short bins, damage, refused product, dock problems…">' + U.esc(pod ? pod.issues : '') + '</textarea></div>' +
+      '</div>' +
+
+      '<div class="actions" style="margin-top:14px">' +
+        '<button class="btn btn-lg btn-block" id="mark-delivered">' +
+          (isDone(o.id) ? 'Update this stop' : 'Mark delivered') + '</button>' +
+        (next ? '<a class="btn btn-ghost btn-block" href="driver.html?date=' + day + '&stop=' + next.orderId + '">Skip to next stop</a>' : '') +
+      '</div>';
+  }
+
+  function wireStop() {
+    document.querySelectorAll('[data-drop] input').forEach(function (c) {
+      c.addEventListener('change', function () { c.closest('tr').classList.toggle('got', c.checked); });
+    });
+
+    var photo = document.getElementById('pod-photo');
+    if (photo) {
+      photo.addEventListener('change', function () {
+        var f = photo.files && photo.files[0];
+        if (!f) return;
+        var url = URL.createObjectURL(f);
+        document.getElementById('pod-preview').innerHTML =
+          '<img src="' + url + '" alt="Display photo" style="width:100%;border-radius:10px;border:1px solid var(--line)">' +
+          '<div class="tiny faint" style="margin-top:5px">' + U.esc(f.name) + ' — held in this browser only ' +
+          '(the real app uploads it and texts the buyer).</div>';
+      });
+    }
+
+    var btn = document.getElementById('mark-delivered');
+    if (btn) btn.addEventListener('click', function () {
+      var o = HF.store.order(stopId);
+      var photoEl = document.getElementById('pod-photo');
+      HF.store.setPod(stopId, {
+        at: new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }),
+        photoNote: photoEl && photoEl.files && photoEl.files[0] ? photoEl.files[0].name : '',
+        signedBy: document.getElementById('pod-by').value.trim(),
+        issues: document.getElementById('pod-issues').value.trim()
+      });
+      HF.store.setStatus(stopId, 'delivered');
+      U.toast('Delivered — buyer notified');
+
+      var seq = sequence();
+      var pos = seq.findIndex(function (s) { return s.orderId === stopId; });
+      var next = seq.slice(pos + 1).find(function (s) { return !isDone(s.orderId); });
+      setTimeout(function () {
+        location.href = 'driver.html?date=' + day + (next ? '&stop=' + next.orderId : '');
+      }, 700);
+    });
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>

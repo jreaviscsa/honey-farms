@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Sell sheet — Honey Farms</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/css/app.css">
+<style>
+  /* One page, US Letter. Designed to be handed across a desk and left behind. */
+  @page { size: letter portrait; margin: 0.45in; }
+
+  body { background: #e8e2d8; }
+  .toolbar {
+    position: sticky; top: 0; z-index: 10; background: var(--ink); color: #fff;
+    padding: 10px 16px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+  }
+  .toolbar a, .toolbar button { font-size: .85rem; }
+  .page {
+    width: 7.6in; min-height: 10in; margin: 18px auto; background: #fff;
+    padding: 0.34in; box-shadow: var(--shadow-lg); font-size: 10.5pt; line-height: 1.4;
+  }
+  .masthead { display: flex; gap: 14px; align-items: flex-start; border-bottom: 3px solid var(--pumpkin); padding-bottom: 12px; }
+  .masthead .mark { width: 52px; height: 52px; border-radius: 50%; flex: none;
+    background: radial-gradient(circle at 35% 30%, var(--honey), var(--pumpkin) 70%);
+    display: grid; place-items: center; font-size: 26px; }
+  .masthead h1 { font-family: var(--font-display); font-size: 25pt; margin: 0; line-height: 1; }
+  .masthead .tag { font-size: 10pt; color: var(--ink-soft); margin-top: 3px; }
+  .masthead .contact { margin-left: auto; text-align: right; font-size: 9pt; line-height: 1.5; }
+
+  .hook { font-family: var(--font-display); font-size: 15pt; line-height: 1.28; margin: 14px 0 10px; }
+  .two { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; }
+  .ss-h { font-size: 8pt; text-transform: uppercase; letter-spacing: .1em; font-weight: 700;
+          color: var(--pumpkin-dark); border-bottom: 1px solid var(--line); padding-bottom: 3px; margin: 12px 0 6px; }
+  table.ss { width: 100%; border-collapse: collapse; font-size: 9pt; }
+  table.ss td { padding: 3.5px 0; border-bottom: 1px solid #f0e7d8; vertical-align: top; }
+  table.ss tr:last-child td { border-bottom: 0; }
+  table.ss td.p { text-align: right; font-weight: 700; white-space: nowrap; padding-left: 8px; }
+  table.ss td.u { color: var(--ink-faint); font-size: 8pt; white-space: nowrap; padding-left: 8px; }
+
+  .kitbox { background: var(--cream); border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; margin-bottom: 7px; }
+  .kitbox b { font-size: 10pt; }
+  .kitbox .m { font-size: 8pt; color: var(--ink-faint); }
+  .kitbox .pr { float: right; font-weight: 700; font-size: 10pt; }
+
+  .why { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0; }
+  .why div { background: var(--cream); border-radius: 8px; padding: 9px 10px; }
+  .why b { display: block; font-size: 9.5pt; margin-bottom: 2px; }
+  .why span { font-size: 8pt; color: var(--ink-soft); line-height: 1.35; }
+
+  .foot { margin-top: 14px; border-top: 2px solid var(--ink); padding-top: 10px;
+          display: flex; gap: 14px; align-items: center; }
+  .foot .qr { border: 0; padding: 0; }
+  .foot .cta b { font-family: var(--font-display); font-size: 13pt; display: block; }
+  .foot .cta span { font-size: 8.5pt; color: var(--ink-soft); }
+
+  /* On-screen preview only: below tablet width the fixed 7.6in page would push
+     the document sideways, so let it reflow. Print rules are untouched. */
+  @media screen and (max-width: 820px) {
+    .page { width: 100%; min-height: 0; padding: 18px; }
+    .two { grid-template-columns: 1fr; }
+    .why { grid-template-columns: 1fr; }
+  }
+  @media screen and (max-width: 520px) {
+    .masthead { flex-wrap: wrap; }
+    .masthead .contact { margin-left: 0; text-align: left; width: 100%; }
+  }
+
+  @media print {
+    body { background: #fff; }
+    .toolbar { display: none; }
+    .page { width: auto; min-height: 0; margin: 0; padding: 0; box-shadow: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="toolbar no-print">
+  <a class="btn btn-sm btn-ghost" href="../catalog.html">← Back</a>
+  <button class="btn btn-sm" onclick="window.print()">Print / Save as PDF</button>
+  <span class="tiny" style="color:#c9b6a2">Letter portrait · fits one page · edit prices in <span class="kbd">assets/js/data.js</span></span>
+</div>
+
+<div class="page">
+  <div class="masthead">
+    <div class="mark">🎃</div>
+    <div>
+      <h1>Honey Farms</h1>
+      <div class="tag">Family-grown pumpkins, heirlooms &amp; fall ornamentals</div>
+    </div>
+    <div class="contact">
+      <b>555-0142</b><br>
+      hello@honeyfarms.example<br>
+      honeyfarms.example<br>
+      <span style="color:var(--ink-faint)">Wholesale · Fall 2026</span>
+    </div>
+  </div>
+
+  <div class="hook">
+    We don't just drop pumpkins at your dock.<br>
+    We deliver into your receiving window and build the display before we leave.
+  </div>
+
+  <div class="why">
+    <div><b>The build is included</b><span>Bales, stalks, staging — from a named kit you choose in advance. Your team keeps doing their job.</span></div>
+    <div><b>Your window, not ours</b><span>Routes planned the night before around your dock hours. Text when we leave, photo when we're done.</span></div>
+    <div><b>Variety that photographs</b><span>Cinderella, Jarrahdale, Fairytale, Knucklehead and Lumina white alongside the carving mass.</span></div>
+  </div>
+
+  <div class="two">
+    <div>
+      <div class="ss-h">Wholesale price list</div>
+      <table class="ss" id="prices"></table>
+      <div class="ss-h">Volume &amp; terms</div>
+      <table class="ss" id="terms"></table>
+    </div>
+
+    <div>
+      <div class="ss-h">Display kits — installed</div>
+      <div id="kits"></div>
+      <div class="ss-h">What you need from us</div>
+      <div style="font-size:8.5pt;line-height:1.5;color:var(--ink-soft)">
+        Certificate of liability insurance (we'll add you as additionally insured),
+        lot-tagged bins with field, variety and harvest date, and a GAP/GHP
+        certificate on file if your program requires one. Just tell us where to send it.
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <div class="qr" id="qr"></div>
+    <div class="cta">
+      <b>Scan to see the full catalogue &amp; order</b>
+      <span>Or call the farm at 555-0142 — a person answers.<br>
+      Order by noon two days ahead for a guaranteed delivery slot.</span>
+    </div>
+  </div>
+</div>
+
+<script src="../assets/js/qr.js"></script>
+<script src="../assets/js/data.js"></script>
+<script src="../assets/js/store.js"></script>
+<script>
+(function () {
+  var U = HF.ui;
+
+  document.getElementById('prices').innerHTML = HF.products.map(function (p) {
+    return '<tr><td>' + U.esc(p.name) + '</td>' +
+      '<td class="u">' + U.esc(p.unit) + '</td>' +
+      '<td class="p">' + HF.money0(p.price) + '</td></tr>';
+  }).join('');
+
+  document.getElementById('terms').innerHTML =
+    HF.priceBreaks.map(function (b) {
+      return '<tr><td>' + b.minBins + '+ bins per delivery</td><td class="p">' +
+        Math.round(b.discount * 100) + '% off</td></tr>';
+    }).join('') +
+    '<tr><td>Payment terms</td><td class="p">Net 15</td></tr>' +
+    '<tr><td>Delivery</td><td class="p">Included*</td></tr>' +
+    '<tr><td colspan="2" style="font-size:7.5pt;color:var(--ink-faint);border:0;padding-top:5px">' +
+    '*Free above a full kit or ~$600. Below that, charged by the mile from the farm. ' +
+    'Season runs mid-September through mid-November.</td></tr>';
+
+  document.getElementById('kits').innerHTML = HF.kits.map(function (k) {
+    var t = HF.orderTotals(k.lines);
+    return '<div class="kitbox"><span class="pr">' + HF.money0(t.total + k.setup) + '</span>' +
+      '<b>' + U.esc(k.name) + '</b>' +
+      '<div class="m">' + U.esc(k.footprint) + '</div></div>';
+  }).join('');
+
+  QR.render('#qr', 'https://honeyfarms.example/catalog.html', { size: 96, margin: 1 });
+})();
+</script>
+</body>
+</html>

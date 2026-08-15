@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Route planner — Honey Farms</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/app.css">
+<style>
+  .stop {
+    display: flex; gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--line);
+  }
+  .stop:last-child { border-bottom: 0; }
+  .stop .seq {
+    width: 30px; height: 30px; flex: none; border-radius: 50%;
+    background: var(--ink); color: #fff; display: grid; place-items: center;
+    font-weight: 700; font-size: .85rem;
+  }
+  .stop.late .seq { background: var(--stop); }
+  .stop .body { flex: 1; min-width: 0; }
+  .stop .when { font-variant-numeric: tabular-nums; font-weight: 700; }
+  .savings {
+    background: var(--vine-soft); border: 1px solid #c9dcc0; color: #2f5527;
+    border-radius: var(--radius); padding: 12px 14px;
+  }
+  .warn {
+    background: #fdf0d6; border: 1px solid #ecc987; color: #7a5307;
+    border-radius: var(--radius); padding: 12px 14px; font-size: .875rem;
+  }
+  .map { width: 100%; height: 240px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--cream-2); display: block; }
+  .ctl { display: grid; gap: 12px; }
+  @media (min-width: 560px) { .ctl { grid-template-columns: 1fr 1fr; } }
+  @media (min-width: 900px) { .ctl { grid-template-columns: repeat(4, 1fr); } }
+</style>
+</head>
+<body>
+<header class="appbar" data-appbar></header>
+
+<main class="wrap" style="padding-top:16px;padding-bottom:20px">
+  <div class="eyebrow">Route planner</div>
+  <h1 id="title" style="margin-bottom:.15em">Plan the run</h1>
+  <p class="muted small">Ordered around each store's receiving window and what fits on the truck.</p>
+
+  <div class="card" style="margin-top:14px">
+    <div class="ctl">
+      <div class="field" style="margin:0">
+        <label for="date">Delivery day</label>
+        <select id="date"></select>
+      </div>
+      <div class="field" style="margin:0">
+        <label for="origin">Load at</label>
+        <select id="origin"></select>
+      </div>
+      <div class="field" style="margin:0">
+        <label for="truck">Truck</label>
+        <select id="truck"></select>
+      </div>
+      <div class="field" style="margin:0">
+        <label for="start">Leave at</label>
+        <select id="start"></select>
+      </div>
+    </div>
+  </div>
+
+  <div id="out" class="stack" style="margin-top:16px"></div>
+</main>
+
+<script src="assets/js/qr.js"></script>
+<script src="assets/js/data.js"></script>
+<script src="assets/js/store.js"></script>
+<script src="assets/js/route.js"></script>
+<script>
+(function () {
+  var U = HF.ui, R = HFRoute;
+  U.chrome('route');
+
+  var day = U.param('date') || U.today();
+
+  var elDate = document.getElementById('date'),
+      elOrigin = document.getElementById('origin'),
+      elTruck = document.getElementById('truck'),
+      elStart = document.getElementById('start');
+
+  (function fillControls() {
+    var seen = {};
+    HF.store.orders().forEach(function (o) { seen[o.date] = true; });
+    var list = Object.keys(seen).sort();
+    if (list.indexOf(day) < 0) list.push(day), list.sort();
+    elDate.innerHTML = list.map(function (d) {
+      var n = HF.store.ordersFor(d).length;
+      return '<option value="' + d + '">' + U.esc(U.fmtDate(d)) + ' (' + n + ')</option>';
+    }).join('');
+    elDate.value = day;
+
+    var loadable = HF.origins.filter(function (o) { return o.canLoad; });
+    elOrigin.innerHTML = loadable.map(function (o) {
+      return '<option value="' + o.id + '">' + U.esc(o.short) + '</option>';
+    }).join('');
+    elOrigin.value = HF.store.pref('origin') || loadable[0].id;
+
+    elTruck.innerHTML = HF.trucks.map(function (t) {
+      return '<option value="' + t.id + '">' + U.esc(t.name) + ' — ' + t.binCap + ' bins</option>';
+    }).join('');
+    elTruck.value = HF.store.pref('truck') || HF.trucks[0].id;
+
+    // 15-minute steps: the default start (5:45) has to actually exist as an
+    // option, otherwise the select renders blank.
+    var times = [];
+    for (var m = 4 * 60 + 30; m <= 9 * 60; m += 15) times.push(m);
+    elStart.innerHTML = times.map(function (m) {
+      return '<option value="' + m + '">' + R.fmtClock(m) + '</option>';
+    }).join('');
+    elStart.value = HF.store.pref('startMin') || (5 * 60 + 45);
+  })();
+
+  function buildStops(date) {
+    return HF.store.ordersFor(date)
+      .filter(function (o) { return o.status !== 'draft'; })
+      .map(function (o) {
+        var a = HF.account(o.accountId);
+        if (!a) return null;
+        var t = HF.orderTotals(o.lines);
+        return {
+          id: o.id, accountId: a.id, label: a.store, phone: a.phone,
+          lat: a.lat, lng: a.lng,
+          openMin: U.parseTime(a.window[0]), closeMin: U.parseTime(a.window[1]),
+          serviceMin: a.unloadMin, bins: t.bins, weight: t.weight,
+          kit: o.kit, notes: a.notes, dock: a.dock, contact: a.contact
+        };
+      }).filter(Boolean);
+  }
+
+  /* A tiny inline SVG map. No tiles, no API key, no network — just the stops
+     plotted in their true relative positions with the route drawn through them.
+     It answers the only question the crew actually asks of a map at 5am:
+     "does this order look sane?" */
+  function miniMap(trip, depot) {
+    var pts = [depot].concat(trip.stops.map(function (s) { return s.stop; }));
+    var lats = pts.map(function (p) { return p.lat; }), lngs = pts.map(function (p) { return p.lng; });
+    var minLa = Math.min.apply(null, lats), maxLa = Math.max.apply(null, lats);
+    var minLo = Math.min.apply(null, lngs), maxLo = Math.max.apply(null, lngs);
+    var padLa = (maxLa - minLa) * .18 || .01, padLo = (maxLo - minLo) * .18 || .01;
+    minLa -= padLa; maxLa += padLa; minLo -= padLo; maxLo += padLo;
+    var W = 600, H = 240;
+    // Longitude degrees shrink with latitude; correct so shapes aren't stretched.
+    var midLa = (minLa + maxLa) / 2;
+    var lngScale = Math.cos(midLa * Math.PI / 180);
+    var spanLo = (maxLo - minLo) * lngScale, spanLa = (maxLa - minLa);
+    var scale = Math.min(W / spanLo, H / spanLa);
+    var ox = (W - spanLo * scale) / 2, oy = (H - spanLa * scale) / 2;
+    function xy(p) {
+      return [ox + (p.lng - minLo) * lngScale * scale,
+              oy + (maxLa - p.lat) * scale];
+    }
+    var d = pts.map(function (p, i) { var c = xy(p); return (i ? 'L' : 'M') + c[0].toFixed(1) + ' ' + c[1].toFixed(1); }).join(' ');
+    var back = xy(depot);
+    d += ' L' + back[0].toFixed(1) + ' ' + back[1].toFixed(1);
+
+    var marks = trip.stops.map(function (s, i) {
+      var c = xy(s.stop);
+      return '<circle cx="' + c[0].toFixed(1) + '" cy="' + c[1].toFixed(1) + '" r="11" fill="' +
+        (s.late > 0 ? '#b3301f' : '#2a1f16') + '"/>' +
+        '<text x="' + c[0].toFixed(1) + '" y="' + (c[1] + 4).toFixed(1) +
+        '" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">' + (i + 1) + '</text>';
+    }).join('');
+    var dc = xy(depot);
+
+    return '<svg class="map" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Route overview">' +
+      '<path d="' + d + '" fill="none" stroke="#d9541a" stroke-width="3" stroke-linejoin="round" stroke-dasharray="1 0" opacity=".85"/>' +
+      '<circle cx="' + dc[0].toFixed(1) + '" cy="' + dc[1].toFixed(1) + '" r="9" fill="#4a6b3d"/>' +
+      '<text x="' + dc[0].toFixed(1) + '" y="' + (dc[1] + 3.5).toFixed(1) + '" text-anchor="middle" font-size="10" fill="#fff">🏠</text>' +
+      marks + '</svg>';
+  }
+
+  function render() {
+    day = elDate.value;
+    HF.store.pref('truck', elTruck.value);
+    HF.store.pref('startMin', Number(elStart.value));
+    HF.store.pref('origin', elOrigin.value);
+
+    var truck = HF.trucks.find(function (t) { return t.id === elTruck.value; });
+    var origin = HF.origin(elOrigin.value);
+    var stops = buildStops(day);
+    document.getElementById('title').textContent = U.fmtDate(day);
+
+    var out = document.getElementById('out');
+    if (!stops.length) {
+      out.innerHTML = '<div class="empty"><span class="ico">🗺️</span>No confirmed stops for this day.<br>' +
+        '<span class="tiny">Drafts are ignored — confirm them on the dispatch board first.</span></div>';
+      return;
+    }
+
+    var crewBase = HF.origins.filter(function (o) { return !o.canLoad; })[0] || null;
+
+    var res = R.plan({
+      depot: origin,
+      stops: stops,
+      truck: truck,
+      startMin: Number(elStart.value),
+      crewBase: crewBase
+    });
+
+    // Run the same day from every loadable origin and see which is actually
+    // cheaper. With Sumas and the Skagit fields 50 miles apart, this is worth
+    // 80–100 round-trip miles on a southern run — and the answer flips depending
+    // on where the stops are, which is exactly why it should not be a habit.
+    var alternatives = HF.origins.filter(function (o) { return o.canLoad; }).map(function (o) {
+      var r = R.plan({ depot: o, stops: stops, truck: truck,
+                       startMin: Number(elStart.value), crewBase: crewBase });
+      // Compare on the CREW's day, not depot-to-depot miles — that is the number
+      // that decides whether a run is worth getting out of bed for.
+      return { origin: o, miles: r.crewDay ? r.crewDay.totalMiles : r.totalMiles,
+               dayMin: r.crewDay ? r.crewDay.totalMin : r.totalMin,
+               endMin: r.trips.length ? r.trips[r.trips.length - 1].endMin : 0,
+               late: r.warnings.filter(function (w) { return /cut-off/.test(w); }).length };
+    }).sort(function (a, b) { return a.miles - b.miles; });
+    var best = alternatives[0];
+
+    var savedMi = res.trips.reduce(function (a, t) { return a + t.savedMiles; }, 0);
+    var savedMin = res.trips.reduce(function (a, t) { return a + t.savedMin; }, 0);
+
+    var html = '';
+
+    html += '<div class="card">' +
+      '<div class="row" style="gap:20px">' +
+        '<div><b style="font-size:1.35rem">' + res.totalMiles.toFixed(0) + '</b><div class="tiny faint">miles</div></div>' +
+        '<div><b style="font-size:1.35rem">' + stops.length + '</b><div class="tiny faint">stops</div></div>' +
+        '<div><b style="font-size:1.35rem">' + res.trips.length + '</b><div class="tiny faint">trip' + (res.trips.length > 1 ? 's' : '') + '</div></div>' +
+        '<div><b style="font-size:1.35rem">' + R.fmtClock(res.trips[res.trips.length - 1].endMin) + '</b><div class="tiny faint">home by</div></div>' +
+      '</div></div>';
+
+    // Origin comparison — shown whenever another origin would beat the chosen one.
+    if (alternatives.length > 1 && best.origin.id !== origin.id) {
+      var mine = alternatives.filter(function (a) { return a.origin.id === origin.id; })[0];
+      var diff = mine.miles - best.miles;
+      html += '<div class="savings" style="border-color:#e0b48a;background:#fdf1e3;color:#7a4a12">' +
+        '<b>Load at ' + U.esc(best.origin.short) + ' instead — ' + diff.toFixed(0) + ' miles shorter</b>' +
+        '<div class="small" style="margin-top:3px">' +
+        'From ' + U.esc(origin.short) + ' this is a ' + (mine.miles).toFixed(0) + ' mi, ' +
+        (mine.dayMin / 60).toFixed(1) + '-hour day; from ' + U.esc(best.origin.short) + ' it is ' +
+        best.miles.toFixed(0) + ' mi and ' + (best.dayMin / 60).toFixed(1) + ' hours. ' +
+        'Saves about ' + HF.money0(diff * 0.7) + ' and ' +
+        Math.round((mine.dayMin - best.dayMin)) + ' minutes.' +
+        (best.origin.approximate ? ' <em>(That origin is still an approximate location.)</em>' : '') +
+        '</div></div>';
+    } else if (alternatives.length > 1) {
+      var other = alternatives[alternatives.length - 1];
+      html += '<div class="card card-tight"><div class="small">' +
+        '<b>' + U.esc(origin.short) + ' is the right place to load today.</b> ' +
+        '<span class="muted">Running the same stops from ' + U.esc(other.origin.short) +
+        ' would be ' + (other.miles - best.miles).toFixed(0) + ' miles longer.</span>' +
+        '</div></div>';
+    }
+
+    if (res.crewDay) {
+      var cd = res.crewDay;
+      var hrs = Math.floor(cd.totalMin / 60) + 'h' + String(Math.round(cd.totalMin % 60)).padStart(2, '0');
+      var tone = 'var(--ink)';
+      html += '<div class="card">' +
+        '<div class="eyebrow">Door to door</div>' +
+        '<div class="row" style="gap:20px;align-items:flex-end">' +
+          '<div><b style="font-size:1.5rem;color:' + tone + '">' + hrs + '</b>' +
+            '<div class="tiny faint">door to door</div></div>' +
+          '<div><b style="font-size:1.2rem">' + R.fmtClock(cd.leaveHome) + '</b>' +
+            '<div class="tiny faint">leave ' + U.esc(cd.base.short) + '</div></div>' +
+          '<div><b style="font-size:1.2rem">' + R.fmtClock(cd.homeAgain) + '</b>' +
+            '<div class="tiny faint">home again</div></div>' +
+        '</div>' +
+        '<div class="tiny muted" style="margin-top:10px">Includes ' +
+          Math.round(cd.deadheadMi) + ' mi getting from ' + U.esc(cd.base.short) +
+          ' to the load and back.</div>' +
+      '</div>';
+    }
+
+    if (savedMi >= 3) {
+      html += '<div class="savings"><b>Saved ' + savedMi.toFixed(0) + ' mile' +
+        (Math.round(savedMi) === 1 ? '' : 's') + ' and about ' +
+        Math.round(savedMin) + ' minutes</b><div class="small" style="margin-top:3px">' +
+        'versus driving the stops in the order they were booked. At $0.70/mile that\'s roughly ' +
+        HF.money0(savedMi * 0.7) + ' on this run alone.</div></div>';
+    }
+
+    res.warnings.forEach(function (w) {
+      html += '<div class="warn">⚠ ' + U.esc(w) + '</div>';
+    });
+
+    res.trips.forEach(function (trip) {
+      html += '<div class="card">' +
+        '<div class="spread" style="margin-bottom:10px">' +
+          '<b>' + (res.trips.length > 1 ? 'Trip ' + trip.index : 'The run') + '</b>' +
+          '<span class="pill">' + trip.bins + ' bins · ' + Math.round(trip.weight).toLocaleString() + ' lb</span>' +
+        '</div>' +
+        miniMap(trip, HF.meta.homeBase) +
+        '<div class="small muted" style="margin:10px 0 4px">' +
+          'Leave ' + R.fmtClock(trip.startMin) + ' · ' + trip.miles.toFixed(0) +
+          ' mi · home ' + R.fmtClock(trip.endMin) + '</div>';
+
+      trip.stops.forEach(function (s) {
+        var kit = HF.kit(s.stop.kit);
+        html += '<div class="stop' + (s.late > 0 ? ' late' : '') + '">' +
+          '<div class="seq">' + s.seq + '</div>' +
+          '<div class="body">' +
+            '<div class="spread"><b>' + U.esc(s.stop.label) + '</b>' +
+              '<span class="when">' + R.fmtClock(s.arrive) + '</span></div>' +
+            '<div class="tiny faint">' + U.esc(s.stop.id) + ' · window ' +
+              R.fmtClock(s.stop.openMin) + '–' + R.fmtClock(s.stop.closeMin) +
+              ' · ' + s.stop.bins + ' bins · ' + Math.round(s.driveMin) + ' min drive</div>' +
+            (kit ? '<div class="tiny" style="margin-top:4px"><span class="pill">' + U.esc(kit.name) + '</span></div>' : '') +
+            (s.late > 0 ? '<div class="tiny" style="color:var(--stop);margin-top:4px">⚠ ' +
+                Math.round(s.late) + ' min past their cut-off — call ' + U.esc(s.stop.contact) + '</div>' : '') +
+            (s.wait > 0 ? '<div class="tiny faint" style="margin-top:4px">Arrives ' + Math.round(s.wait) +
+                ' min before they open — worth a coffee stop</div>' : '') +
+          '</div></div>';
+      });
+
+      var pts = [HF.meta.homeBase].concat(trip.stops.map(function (s) { return s.stop; }));
+      html += '<div class="row" style="margin-top:12px">' +
+        '<a class="btn btn-sm" target="_blank" rel="noopener" href="' + U.mapsUrl(pts) + '">Open in Maps</a>' +
+        '<a class="btn btn-sm btn-ghost" href="driver.html?date=' + day + '">Driver sheet</a>' +
+        '</div></div>';
+    });
+
+    html += '<div class="card"><b class="small">How this is calculated</b>' +
+      '<p class="tiny muted" style="margin:6px 0 0">Straight-line distance × 1.25 for road winding, ' +
+      R.DEFAULTS.avgSpeedMph + ' mph average, plus each store\'s actual unload-and-build time. ' +
+      'No data connection needed, which is why it works at 5am in a field.<br><br>' +
+      '<b>Trust the comparison more than the clock.</b> Which origin is cheaper, and what order ' +
+      'to drive the stops, are reliable — every option carries the same error. The actual times ' +
+      'will drift: Oak Harbor is on Whidbey Island so the real drive is much longer than the ' +
+      'straight line, and I-5 through Everett is nothing like ' + R.DEFAULTS.avgSpeedMph + ' mph ' +
+      'at 8am.</p></div>';
+
+    out.innerHTML = html;
+  }
+
+  [elDate, elOrigin, elTruck, elStart].forEach(function (e) { e.addEventListener('change', render); });
+  render();
+})();
+</script>
+</body>
+</html>

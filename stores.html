@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Stores — Honey Farms</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/app.css">
+<style>
+  .filters { display: flex; gap: 6px; overflow-x: auto; padding: 8px 0 4px; }
+  .filters button {
+    flex: none; padding: 8px 14px; border-radius: 999px; font: inherit; font-size: .84rem;
+    font-weight: 600; border: 1px solid var(--line); background: var(--paper);
+    color: var(--ink-soft); cursor: pointer; white-space: nowrap;
+  }
+  .filters button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+  .store { display: flex; gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--line); }
+  .store:last-child { border-bottom: 0; }
+  .store .body { flex: 1; min-width: 0; }
+  .store .name { font-weight: 700; }
+  .store .meta { font-size: .8rem; color: var(--ink-faint); margin-top: 2px; }
+  .store .acts { display: flex; gap: 6px; flex: none; align-items: flex-start; }
+  .store .acts a {
+    width: 38px; height: 38px; border-radius: 9px; border: 1px solid var(--line);
+    display: grid; place-items: center; text-decoration: none; font-size: 1rem;
+    background: var(--paper);
+  }
+  .areahead {
+    display: flex; justify-content: space-between; align-items: baseline;
+    margin: 22px 0 4px;
+  }
+  .areahead h2 { margin: 0; }
+  .count { font-size: .78rem; color: var(--ink-faint); }
+  .customer { border-left: 3px solid var(--vine); padding-left: 10px; margin-left: -13px; }
+</style>
+</head>
+<body>
+<header class="appbar" data-appbar></header>
+
+<main class="wrap" style="padding-top:16px;padding-bottom:20px">
+  <div class="eyebrow">Stores</div>
+  <h1 style="margin-bottom:.15em">The list</h1>
+  <p class="muted small">Everyone currently ordering, plus the rest of the grocery
+    stores across the delivery area. Tap to call, map or start an order.</p>
+
+  <div class="field" style="margin-top:14px">
+    <input type="search" id="q" placeholder="Search by name or town" aria-label="Search stores">
+  </div>
+
+  <div class="filters" id="filters"></div>
+
+  <div id="list"></div>
+
+  <p class="tiny faint" style="margin-top:24px">
+    Distances are straight-line from the Sumas stand, for rough sorting only.
+    Edit the list in <span class="kbd">assets/js/data.js</span>.
+  </p>
+</main>
+
+<script src="assets/js/qr.js"></script>
+<script src="assets/js/data.js"></script>
+<script src="assets/js/store.js"></script>
+<script src="assets/js/route.js"></script>
+<script>
+(function () {
+  var U = HF.ui, R = HFRoute;
+  U.chrome('stores');
+
+  var TYPE = { coop: 'Co-op', independent: 'Independent', chain: 'Chain' };
+  var filter = 'all', query = '';
+
+  /* One list. Current accounts and everyone else, same shape, so the family
+     doesn't have to remember which screen a store lives on. */
+  function allStores() {
+    var customers = HF.accounts.map(function (a) {
+      return { name: a.store, city: (a.address || '').split(',').pop().trim(),
+               lat: a.lat, lng: a.lng, type: 'chain', area: areaFor(a.lat),
+               customer: true, phone: a.phone, id: a.id };
+    });
+    var rest = HF.prospects.map(function (p) {
+      return { name: p.name, city: p.city, lat: p.lat, lng: p.lng,
+               type: p.type, area: p.area, customer: false };
+    });
+    return customers.concat(rest);
+  }
+
+  // Rough north-to-south banding, used only when an account has no area tag.
+  function areaFor(lat) {
+    if (lat > 48.65) return 'whatcom';
+    if (lat > 48.20) return 'skagit';
+    if (lat > 47.80) return 'snohomish';
+    return 'seattle';
+  }
+
+  function milesFromStand(s) {
+    return R.haversineMi(HF.meta.farmStand, s) * 1.25;
+  }
+
+  function render() {
+    var stores = allStores().filter(function (s) {
+      if (filter === 'customers' && !s.customer) return false;
+      if (filter !== 'all' && filter !== 'customers' && s.area !== filter) return false;
+      if (!query) return true;
+      return (s.name + ' ' + s.city).toLowerCase().indexOf(query) >= 0;
+    });
+
+    var groups = HF.driveGroups.map(function (g) { return g.id; });
+    var html = '';
+
+    groups.forEach(function (areaId) {
+      var inArea = stores.filter(function (s) { return s.area === areaId; })
+        .sort(function (a, b) {
+          if (a.customer !== b.customer) return a.customer ? -1 : 1;
+          return milesFromStand(a) - milesFromStand(b);
+        });
+      if (!inArea.length) return;
+      var label = HF.driveGroups.filter(function (g) { return g.id === areaId; })[0].label;
+
+      html += '<div class="areahead"><h2>' + U.esc(label) + '</h2>' +
+        '<span class="count">' + inArea.length + '</span></div>' +
+        '<div class="card card-tight">' + inArea.map(function (s) {
+          var mi = Math.round(milesFromStand(s));
+          return '<div class="store' + (s.customer ? ' customer' : '') + '">' +
+            '<div class="body">' +
+              '<div class="name">' + U.esc(s.name) + '</div>' +
+              '<div class="meta">' + U.esc(s.city || '') +
+                ' · ' + mi + ' mi · ' + U.esc(TYPE[s.type] || s.type) +
+                (s.customer ? ' · <span style="color:var(--ok);font-weight:700">ordering</span>' : '') +
+              '</div>' +
+            '</div>' +
+            '<div class="acts">' +
+              (s.phone ? '<a href="tel:' + U.esc(s.phone) + '" aria-label="Call ' + U.esc(s.name) + '">📞</a>' : '') +
+              '<a target="_blank" rel="noopener" aria-label="Map ' + U.esc(s.name) + '" ' +
+                'href="https://www.google.com/maps/search/?api=1&query=' +
+                encodeURIComponent(s.name + ', ' + s.city) + '">📍</a>' +
+              (s.customer ? '<a href="order.html?store=' + U.esc(s.id) +
+                '" aria-label="Order for ' + U.esc(s.name) + '">🧾</a>' : '') +
+            '</div>' +
+          '</div>';
+        }).join('') + '</div>';
+    });
+
+    document.getElementById('list').innerHTML = html ||
+      '<div class="empty"><span class="ico">🔍</span>Nothing matches that.</div>';
+  }
+
+  document.getElementById('filters').innerHTML =
+    [['all', 'All'], ['customers', 'Ordering now']]
+      .concat(HF.driveGroups.map(function (g) { return [g.id, g.label]; }))
+      .map(function (f) {
+        return '<button data-f="' + f[0] + '"' + (f[0] === filter ? ' class="on"' : '') + '>' +
+          U.esc(f[1]) + '</button>';
+      }).join('');
+
+  document.querySelectorAll('#filters button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      filter = b.getAttribute('data-f');
+      document.querySelectorAll('#filters button').forEach(function (x) {
+        x.classList.toggle('on', x === b);
+      });
+      render();
+    });
+  });
+
+  document.getElementById('q').addEventListener('input', function (e) {
+    query = e.target.value.trim().toLowerCase();
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
